@@ -22,7 +22,11 @@ const RouteSearchPage = () => {
   const toParam = searchParams.get('to');
 
   if (loading) {
-    return <LoadingAnimation />;
+    return (
+      <div className="min-h-screen flex items-center justify-center animated-bg">
+        <LoadingAnimation />
+      </div>
+    );
   }
   
   return (
