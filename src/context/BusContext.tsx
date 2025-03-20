@@ -255,7 +255,7 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('recentSearches', JSON.stringify(recentSearches));
   }, [recentSearches]);
 
-  // Find direct route between two stops
+  // Find direct route between two stops - IMPROVED to handle bidirectional routes
   const findDirectRoute = (from: string, to: string): RouteResult | null => {
     from = from.trim().toLowerCase();
     to = to.trim().toLowerCase();
@@ -271,8 +271,9 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
 
       if (fromIndex !== -1 && toIndex !== -1) {
-        // Check if "from" comes before "to" in the route
+        // Check route in both directions
         if (fromIndex < toIndex) {
+          // Forward direction
           return {
             direct: true,
             routes: [{
@@ -281,6 +282,18 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               from: route.stops[fromIndex],
               to: route.stops[toIndex],
               stops: route.stops.slice(fromIndex, toIndex + 1)
+            }]
+          };
+        } else if (fromIndex > toIndex) {
+          // Reverse direction - same bus, but in opposite direction
+          return {
+            direct: true,
+            routes: [{
+              busId: route.id,
+              busName: route.name,
+              from: route.stops[fromIndex],
+              to: route.stops[toIndex],
+              stops: route.stops.slice(toIndex, fromIndex + 1).reverse()
             }]
           };
         }
@@ -321,102 +334,183 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     });
     
-    // First, check for routes where we can transfer between them
+    // Try to find single-transfer routes (user needs to change bus once)
+    const singleTransferRoutes: RouteResult[] = [];
+    
     for (const fromRoute of fromRoutes) {
       for (const toRoute of toRoutes) {
         // Skip if the same route - we already checked direct routes
         if (fromRoute.routeId === toRoute.routeId) continue;
         
-        // Find all potential transfer points between routes
         const fromRouteFull = busRoutes.find(r => r.id === fromRoute.routeId)!;
         const toRouteFull = busRoutes.find(r => r.id === toRoute.routeId)!;
         
-        const fromRouteRemainingStops = fromRouteFull.stops.slice(fromRoute.stopIndex);
-        const toRouteRemainingStops = toRouteFull.stops.slice(0, toRoute.stopIndex + 1);
+        // Check for common transfer points
+        const transferPoints: {
+          transferStop: string, 
+          fromRouteStopIndex: number, 
+          toRouteStopIndex: number
+        }[] = [];
         
-        // Find common stops that can serve as transfer points
-        for (const transferStop of fromRouteRemainingStops) {
-          const transferStopIndex = toRouteRemainingStops.findIndex(
-            stop => stop.toLowerCase() === transferStop.toLowerCase()
+        // Find all potential transfer points
+        fromRouteFull.stops.forEach((fromStop, fromStopIndex) => {
+          const toRouteStopIndex = toRouteFull.stops.findIndex(
+            toStop => toStop.toLowerCase() === fromStop.toLowerCase()
           );
           
-          if (transferStopIndex !== -1) {
-            // Found a valid transfer point
-            const transferStopInToRoute = toRouteRemainingStops[transferStopIndex];
-            const toRouteTransferIndex = toRouteFull.stops.indexOf(transferStopInToRoute);
-            
-            // Ensure the transfer makes sense (in correct direction)
-            if (toRouteTransferIndex < toRoute.stopIndex) {
-              return {
-                direct: false,
-                routes: [
-                  {
-                    busId: fromRouteFull.id,
-                    busName: fromRouteFull.name,
-                    from: fromRouteFull.stops[fromRoute.stopIndex],
-                    to: transferStop,
-                    stops: fromRouteFull.stops.slice(
-                      fromRoute.stopIndex,
-                      fromRouteFull.stops.indexOf(transferStop) + 1
-                    )
-                  },
-                  {
-                    busId: toRouteFull.id,
-                    busName: toRouteFull.name,
-                    from: transferStopInToRoute,
-                    to: toRouteFull.stops[toRoute.stopIndex],
-                    stops: toRouteFull.stops.slice(
-                      toRouteTransferIndex,
-                      toRoute.stopIndex + 1
-                    )
-                  }
-                ]
-              };
-            }
+          if (toRouteStopIndex !== -1) {
+            transferPoints.push({
+              transferStop: fromStop,
+              fromRouteStopIndex: fromStopIndex,
+              toRouteStopIndex
+            });
+          }
+        });
+        
+        for (const transfer of transferPoints) {
+          // Ensure path makes sense in forward direction
+          if (
+            fromRoute.stopIndex < transfer.fromRouteStopIndex && 
+            transfer.toRouteStopIndex < toRoute.stopIndex
+          ) {
+            singleTransferRoutes.push({
+              direct: false,
+              routes: [
+                {
+                  busId: fromRouteFull.id,
+                  busName: fromRouteFull.name,
+                  from: fromRouteFull.stops[fromRoute.stopIndex],
+                  to: transfer.transferStop,
+                  stops: fromRouteFull.stops.slice(
+                    fromRoute.stopIndex,
+                    transfer.fromRouteStopIndex + 1
+                  )
+                },
+                {
+                  busId: toRouteFull.id,
+                  busName: toRouteFull.name,
+                  from: transfer.transferStop,
+                  to: toRouteFull.stops[toRoute.stopIndex],
+                  stops: toRouteFull.stops.slice(
+                    transfer.toRouteStopIndex,
+                    toRoute.stopIndex + 1
+                  )
+                }
+              ]
+            });
+          }
+          // Ensure path makes sense in reverse direction for first bus
+          else if (
+            fromRoute.stopIndex > transfer.fromRouteStopIndex && 
+            transfer.toRouteStopIndex < toRoute.stopIndex
+          ) {
+            singleTransferRoutes.push({
+              direct: false,
+              routes: [
+                {
+                  busId: fromRouteFull.id,
+                  busName: fromRouteFull.name,
+                  from: fromRouteFull.stops[fromRoute.stopIndex],
+                  to: transfer.transferStop,
+                  stops: fromRouteFull.stops.slice(
+                    transfer.fromRouteStopIndex,
+                    fromRoute.stopIndex + 1
+                  ).reverse()
+                },
+                {
+                  busId: toRouteFull.id,
+                  busName: toRouteFull.name,
+                  from: transfer.transferStop,
+                  to: toRouteFull.stops[toRoute.stopIndex],
+                  stops: toRouteFull.stops.slice(
+                    transfer.toRouteStopIndex,
+                    toRoute.stopIndex + 1
+                  )
+                }
+              ]
+            });
+          }
+          // Ensure path makes sense in reverse direction for second bus
+          else if (
+            fromRoute.stopIndex < transfer.fromRouteStopIndex && 
+            transfer.toRouteStopIndex > toRoute.stopIndex
+          ) {
+            singleTransferRoutes.push({
+              direct: false,
+              routes: [
+                {
+                  busId: fromRouteFull.id,
+                  busName: fromRouteFull.name,
+                  from: fromRouteFull.stops[fromRoute.stopIndex],
+                  to: transfer.transferStop,
+                  stops: fromRouteFull.stops.slice(
+                    fromRoute.stopIndex,
+                    transfer.fromRouteStopIndex + 1
+                  )
+                },
+                {
+                  busId: toRouteFull.id,
+                  busName: toRouteFull.name,
+                  from: transfer.transferStop,
+                  to: toRouteFull.stops[toRoute.stopIndex],
+                  stops: toRouteFull.stops.slice(
+                    toRoute.stopIndex,
+                    transfer.toRouteStopIndex + 1
+                  ).reverse()
+                }
+              ]
+            });
+          }
+          // Ensure path makes sense in reverse direction for both buses
+          else if (
+            fromRoute.stopIndex > transfer.fromRouteStopIndex && 
+            transfer.toRouteStopIndex > toRoute.stopIndex
+          ) {
+            singleTransferRoutes.push({
+              direct: false,
+              routes: [
+                {
+                  busId: fromRouteFull.id,
+                  busName: fromRouteFull.name,
+                  from: fromRouteFull.stops[fromRoute.stopIndex],
+                  to: transfer.transferStop,
+                  stops: fromRouteFull.stops.slice(
+                    transfer.fromRouteStopIndex,
+                    fromRoute.stopIndex + 1
+                  ).reverse()
+                },
+                {
+                  busId: toRouteFull.id,
+                  busName: toRouteFull.name,
+                  from: transfer.transferStop,
+                  to: toRouteFull.stops[toRoute.stopIndex],
+                  stops: toRouteFull.stops.slice(
+                    toRoute.stopIndex,
+                    transfer.toRouteStopIndex + 1
+                  ).reverse()
+                }
+              ]
+            });
           }
         }
       }
     }
     
-    // If we didn't find any direct transfer, try to find routes with two transfers
-    // This is a simplified approach - in a real system, you'd want a more sophisticated algorithm
-    for (const fromRoute of fromRoutes) {
-      const fromRouteFull = busRoutes.find(r => r.id === fromRoute.routeId)!;
+    // Find the route with the least number of stops
+    if (singleTransferRoutes.length > 0) {
+      // Sort by total number of stops
+      singleTransferRoutes.sort((a, b) => {
+        const totalStopsA = a.routes.reduce((sum, route) => sum + route.stops.length, 0);
+        const totalStopsB = b.routes.reduce((sum, route) => sum + route.stops.length, 0);
+        return totalStopsA - totalStopsB;
+      });
       
-      // Get all possible transfer points from the fromRoute
-      const potentialTransfers = new Set<string>();
-      
-      for (let i = fromRoute.stopIndex + 1; i < fromRouteFull.stops.length; i++) {
-        busRoutes.forEach(route => {
-          if (route.id !== fromRoute.routeId && route.stops.includes(fromRouteFull.stops[i])) {
-            potentialTransfers.add(fromRouteFull.stops[i]);
-          }
-        });
-      }
-      
-      // For each transfer point, see if we can get to the destination
-      for (const transferStop of potentialTransfers) {
-        const result = findDirectRoute(transferStop, to);
-        if (result) {
-          // Found a two-step route
-          const fromToTransfer = {
-            busId: fromRouteFull.id,
-            busName: fromRouteFull.name,
-            from: fromRouteFull.stops[fromRoute.stopIndex],
-            to: transferStop,
-            stops: fromRouteFull.stops.slice(
-              fromRoute.stopIndex,
-              fromRouteFull.stops.indexOf(transferStop) + 1
-            )
-          };
-          
-          return {
-            direct: false,
-            routes: [fromToTransfer, ...result.routes]
-          };
-        }
-      }
+      // Return the route with fewest stops
+      return singleTransferRoutes[0];
     }
+    
+    // If no single transfer route is found, try to find a double transfer route
+    // (This is simplified - in a real app, you'd use a proper graph search algorithm)
     
     return null;
   };

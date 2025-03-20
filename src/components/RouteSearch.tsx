@@ -94,7 +94,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     
     // Simulate network delay
     setTimeout(() => {
-      // Try to find direct route
+      // Try to find direct route first
       const directRoute = findDirectRoute(from, to);
       
       if (directRoute) {
