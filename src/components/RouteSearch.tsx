@@ -14,8 +14,7 @@ interface RouteSearchProps {
 const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo = '' }) => {
   const { 
     busRoutes, 
-    findDirectRoute, 
-    findConnectingRoutes, 
+    findAllRoutes,
     loading, 
     setLoading,
     addFavoriteRoute,
@@ -29,7 +28,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   const [toSuggestions, setToSuggestions] = useState<string[]>([]);
   const [showFromSuggestions, setShowFromSuggestions] = useState(false);
   const [showToSuggestions, setShowToSuggestions] = useState(false);
-  const [searchResult, setSearchResult] = useState<any>(null);
+  const [searchResults, setSearchResults] = useState<any[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const fromRef = useRef<HTMLDivElement>(null);
   const toRef = useRef<HTMLDivElement>(null);
@@ -94,20 +93,13 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     
     // Simulate network delay
     setTimeout(() => {
-      // Try to find direct route first
-      const directRoute = findDirectRoute(from, to);
+      // Find all possible routes
+      const allRoutes = findAllRoutes(from, to);
       
-      if (directRoute) {
-        setSearchResult(directRoute);
+      if (allRoutes.length > 0) {
+        setSearchResults(allRoutes);
       } else {
-        // Try to find connecting routes
-        const connectingRoutes = findConnectingRoutes(from, to);
-        
-        if (connectingRoutes) {
-          setSearchResult(connectingRoutes);
-        } else {
-          setSearchResult({ noRoute: true });
-        }
+        setSearchResults([{ noRoute: true }]);
       }
       
       setLoading(false);
@@ -243,9 +235,9 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
         {loading && <LoadingAnimation />}
       </div>
       
-      {hasSearched && !loading && searchResult && (
+      {hasSearched && !loading && searchResults.length > 0 && (
         <div className="mt-8 animate-fade-in" ref={resultRef}>
-          <RouteDisplay result={searchResult} from={from} to={to} />
+          <RouteDisplay results={searchResults} from={from} to={to} />
         </div>
       )}
     </div>

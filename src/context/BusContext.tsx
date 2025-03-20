@@ -43,7 +43,7 @@ type BusContextType = {
   loading: boolean;
   setLoading: (loading: boolean) => void;
   findDirectRoute: (from: string, to: string) => RouteResult | null;
-  findConnectingRoutes: (from: string, to: string) => RouteResult | null;
+  findConnectingRoutes: (from: string, to: string) => RouteResult[];
   addBusRoute: (route: Omit<BusRoute, 'id'>) => void;
   updateBusRoute: (id: string, route: Partial<BusRoute>) => void;
   deleteBusRoute: (id: string) => void;
@@ -54,6 +54,7 @@ type BusContextType = {
   removeFavoriteRoute: (id: string) => void;
   recentSearches: {from: string, to: string}[];
   addRecentSearch: (from: string, to: string) => void;
+  findAllRoutes: (from: string, to: string) => RouteResult[];
 };
 
 const BusContext = createContext<BusContextType | undefined>(undefined);
@@ -255,7 +256,7 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('recentSearches', JSON.stringify(recentSearches));
   }, [recentSearches]);
 
-  // Find direct route between two stops - IMPROVED to handle bidirectional routes
+  // Find direct route between two stops
   const findDirectRoute = (from: string, to: string): RouteResult | null => {
     from = from.trim().toLowerCase();
     to = to.trim().toLowerCase();
@@ -303,7 +304,7 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Improved algorithm to find connecting routes (requires changing buses)
-  const findConnectingRoutes = (from: string, to: string): RouteResult | null => {
+  const findConnectingRoutes = (from: string, to: string): RouteResult[] => {
     from = from.trim().toLowerCase();
     to = to.trim().toLowerCase();
     
@@ -496,23 +497,86 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
     
-    // Find the route with the least number of stops
-    if (singleTransferRoutes.length > 0) {
-      // Sort by total number of stops
-      singleTransferRoutes.sort((a, b) => {
-        const totalStopsA = a.routes.reduce((sum, route) => sum + route.stops.length, 0);
-        const totalStopsB = b.routes.reduce((sum, route) => sum + route.stops.length, 0);
-        return totalStopsA - totalStopsB;
+    return singleTransferRoutes;
+  };
+
+  // New comprehensive function to find all possible routes (direct and connecting)
+  const findAllRoutes = (from: string, to: string): RouteResult[] => {
+    const allRoutes: RouteResult[] = [];
+    
+    // Find all direct routes first
+    const directRoutes: RouteResult[] = [];
+    
+    from = from.trim().toLowerCase();
+    to = to.trim().toLowerCase();
+    
+    // Find all direct routes
+    for (const route of busRoutes) {
+      if (!route.isActive) continue;
+      
+      const fromIndices: number[] = [];
+      const toIndices: number[] = [];
+      
+      // Find all stops that match the from/to criteria
+      route.stops.forEach((stop, index) => {
+        if (stop.toLowerCase().includes(from)) {
+          fromIndices.push(index);
+        }
+        if (stop.toLowerCase().includes(to)) {
+          toIndices.push(index);
+        }
       });
       
-      // Return the route with fewest stops
-      return singleTransferRoutes[0];
+      // Generate routes for all combinations of from/to indices
+      for (const fromIndex of fromIndices) {
+        for (const toIndex of toIndices) {
+          // Skip if same stop
+          if (fromIndex === toIndex) continue;
+          
+          if (fromIndex < toIndex) {
+            // Forward direction
+            directRoutes.push({
+              direct: true,
+              routes: [{
+                busId: route.id,
+                busName: route.name,
+                from: route.stops[fromIndex],
+                to: route.stops[toIndex],
+                stops: route.stops.slice(fromIndex, toIndex + 1)
+              }]
+            });
+          } else if (fromIndex > toIndex) {
+            // Reverse direction
+            directRoutes.push({
+              direct: true,
+              routes: [{
+                busId: route.id,
+                busName: route.name,
+                from: route.stops[fromIndex],
+                to: route.stops[toIndex],
+                stops: route.stops.slice(toIndex, fromIndex + 1).reverse()
+              }]
+            });
+          }
+        }
+      }
     }
     
-    // If no single transfer route is found, try to find a double transfer route
-    // (This is simplified - in a real app, you'd use a proper graph search algorithm)
+    // Add all direct routes
+    allRoutes.push(...directRoutes);
     
-    return null;
+    // Find all connecting routes
+    const connectingRoutes = findConnectingRoutes(from, to);
+    allRoutes.push(...connectingRoutes);
+    
+    // Sort all routes by total stops
+    allRoutes.sort((a, b) => {
+      const stopsA = a.routes.reduce((total, route) => total + route.stops.length - 1, 0);
+      const stopsB = b.routes.reduce((total, route) => total + route.stops.length - 1, 0);
+      return stopsA - stopsB;
+    });
+    
+    return allRoutes;
   };
 
   // Add a favorite route
@@ -600,7 +664,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addFavoriteRoute,
       removeFavoriteRoute,
       recentSearches,
-      addRecentSearch
+      addRecentSearch,
+      findAllRoutes
     }}>
       {children}
     </BusContext.Provider>
