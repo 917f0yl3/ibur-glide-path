@@ -1,14 +1,30 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, ArrowRight } from 'lucide-react';
+import { Search, ArrowRight, Heart, Star } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 import RouteDisplay from './RouteDisplay';
 import LoadingAnimation from './LoadingAnimation';
+import { toast } from "../components/ui/use-toast";
 
-const RouteSearch: React.FC = () => {
-  const { busRoutes, findDirectRoute, findConnectingRoutes, loading, setLoading } = useBus();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+interface RouteSearchProps {
+  initialFrom?: string;
+  initialTo?: string;
+}
+
+const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo = '' }) => {
+  const { 
+    busRoutes, 
+    findDirectRoute, 
+    findConnectingRoutes, 
+    loading, 
+    setLoading,
+    addFavoriteRoute,
+    favoriteRoutes,
+    addRecentSearch
+  } = useBus();
+  
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
   const [fromSuggestions, setFromSuggestions] = useState<string[]>([]);
   const [toSuggestions, setToSuggestions] = useState<string[]>([]);
   const [showFromSuggestions, setShowFromSuggestions] = useState(false);
@@ -17,9 +33,17 @@ const RouteSearch: React.FC = () => {
   const [hasSearched, setHasSearched] = useState(false);
   const fromRef = useRef<HTMLDivElement>(null);
   const toRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   // Extract all unique stops from all routes
   const allStops = [...new Set(busRoutes.flatMap(route => route.stops))];
+
+  // Auto search if both initial values are provided
+  useEffect(() => {
+    if (initialFrom && initialTo && !hasSearched) {
+      handleSearch();
+    }
+  }, [initialFrom, initialTo, hasSearched]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -41,7 +65,7 @@ const RouteSearch: React.FC = () => {
     if (from) {
       const suggestions = allStops.filter(stop => 
         stop.toLowerCase().includes(from.toLowerCase())
-      );
+      ).slice(0, 5); // Limit to 5 suggestions
       setFromSuggestions(suggestions);
     } else {
       setFromSuggestions([]);
@@ -52,7 +76,7 @@ const RouteSearch: React.FC = () => {
     if (to) {
       const suggestions = allStops.filter(stop => 
         stop.toLowerCase().includes(to.toLowerCase())
-      );
+      ).slice(0, 5); // Limit to 5 suggestions
       setToSuggestions(suggestions);
     } else {
       setToSuggestions([]);
@@ -64,6 +88,9 @@ const RouteSearch: React.FC = () => {
     
     setLoading(true);
     setHasSearched(true);
+    
+    // Add to recent searches
+    addRecentSearch(from, to);
     
     // Simulate network delay
     setTimeout(() => {
@@ -84,8 +111,27 @@ const RouteSearch: React.FC = () => {
       }
       
       setLoading(false);
+      
+      // Scroll to result
+      setTimeout(() => {
+        resultRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
     }, 1000);
   };
+  
+  const handleAddToFavorites = () => {
+    if (from && to) {
+      addFavoriteRoute(from, to);
+      toast({
+        title: "Route added to favorites",
+        description: `${from} to ${to} has been saved to your favorites`,
+      });
+    }
+  };
+  
+  const isAlreadyFavorite = favoriteRoutes.some(
+    route => route.from === from && route.to === to
+  );
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4">
@@ -168,7 +214,7 @@ const RouteSearch: React.FC = () => {
           </div>
         </div>
         
-        <div className="mt-6 flex justify-center">
+        <div className="mt-6 flex justify-center gap-2">
           <button
             onClick={handleSearch}
             disabled={!from || !to || loading}
@@ -177,13 +223,28 @@ const RouteSearch: React.FC = () => {
             <Search className="h-5 w-5" />
             Find Route
           </button>
+          
+          <button
+            onClick={handleAddToFavorites}
+            disabled={!from || !to || isAlreadyFavorite}
+            className={`flex items-center gap-2 py-2 px-4 rounded-lg transition-colors duration-200 ${
+              isAlreadyFavorite 
+                ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                : 'bg-white border border-bus-light text-bus-primary hover:bg-bus-light hover:text-bus-dark'
+            }`}
+          >
+            <Heart className={`h-5 w-5 ${isAlreadyFavorite ? 'fill-bus-light text-bus-light' : ''}`} />
+            {isAlreadyFavorite ? 'Favorited' : 'Favorite'}
+          </button>
         </div>
       </div>
 
-      {loading && <LoadingAnimation />}
+      <div className="relative">
+        {loading && <LoadingAnimation />}
+      </div>
       
       {hasSearched && !loading && searchResult && (
-        <div className="mt-8 animate-fade-in">
+        <div className="mt-8 animate-fade-in" ref={resultRef}>
           <RouteDisplay result={searchResult} from={from} to={to} />
         </div>
       )}

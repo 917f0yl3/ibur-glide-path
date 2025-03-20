@@ -6,31 +6,17 @@ interface AdminLoginProps {
   onLogin: () => void;
 }
 
-// Admin password hash - the actual password is "admin123"
-const ADMIN_PASSWORD_HASH = "cc03e747a6afbbcbf8be7668acfebee5";
+// Admin password - the actual password is "admin123"
+const ADMIN_PASSWORD = "admin123";
 
 const AdminLogin: React.FC<AdminLoginProps> = ({ onLogin }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  // Simple hash function for demo purposes
-  const hashPassword = (password: string) => {
-    let hash = 0;
-    for (let i = 0; i < password.length; i++) {
-      const char = password.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32bit integer
-    }
-    return hash.toString(16);
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // In a real app, you'd use a secure hashing algorithm and not send passwords over the network
-    const hashedPassword = hashPassword(password);
-    
-    if (hashedPassword === ADMIN_PASSWORD_HASH) {
+    if (password === ADMIN_PASSWORD) {
       setError('');
       onLogin();
       localStorage.setItem('busApp_adminAuthenticated', 'true');

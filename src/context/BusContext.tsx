@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 // Define types for our data
@@ -29,6 +28,13 @@ export type NewsUpdate = {
   isUrgent?: boolean;
 };
 
+export type FavoriteRoute = {
+  id: string;
+  from: string;
+  to: string;
+  timestamp: Date;
+};
+
 type BusContextType = {
   busRoutes: BusRoute[];
   setBusRoutes: (routes: BusRoute[]) => void;
@@ -43,6 +49,11 @@ type BusContextType = {
   deleteBusRoute: (id: string) => void;
   addNewsUpdate: (update: Omit<NewsUpdate, 'id' | 'timestamp'>) => void;
   deleteNewsUpdate: (id: string) => void;
+  favoriteRoutes: FavoriteRoute[];
+  addFavoriteRoute: (from: string, to: string) => void;
+  removeFavoriteRoute: (id: string) => void;
+  recentSearches: {from: string, to: string}[];
+  addRecentSearch: (from: string, to: string) => void;
 };
 
 const BusContext = createContext<BusContextType | undefined>(undefined);
@@ -215,6 +226,16 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : initialNewsUpdates;
   });
   
+  const [favoriteRoutes, setFavoriteRoutes] = useState<FavoriteRoute[]>(() => {
+    const saved = localStorage.getItem('favoriteRoutes');
+    return saved ? JSON.parse(saved) : [];
+  });
+  
+  const [recentSearches, setRecentSearches] = useState<{from: string, to: string}[]>(() => {
+    const saved = localStorage.getItem('recentSearches');
+    return saved ? JSON.parse(saved) : [];
+  });
+  
   const [loading, setLoading] = useState<boolean>(false);
 
   // Save to localStorage whenever data changes
@@ -225,6 +246,14 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem('newsUpdates', JSON.stringify(newsUpdates));
   }, [newsUpdates]);
+  
+  useEffect(() => {
+    localStorage.setItem('favoriteRoutes', JSON.stringify(favoriteRoutes));
+  }, [favoriteRoutes]);
+  
+  useEffect(() => {
+    localStorage.setItem('recentSearches', JSON.stringify(recentSearches));
+  }, [recentSearches]);
 
   // Find direct route between two stops
   const findDirectRoute = (from: string, to: string): RouteResult | null => {
@@ -260,16 +289,15 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   };
 
-  // Find connecting routes (requires changing buses)
+  // Improved algorithm to find connecting routes (requires changing buses)
   const findConnectingRoutes = (from: string, to: string): RouteResult | null => {
     from = from.trim().toLowerCase();
     to = to.trim().toLowerCase();
     
-    // Try to find routes with common stops
+    // Find all routes that contain the "from" and "to" stops
     const fromRoutes: {routeId: string, routeName: string, stopIndex: number, stop: string}[] = [];
     const toRoutes: {routeId: string, routeName: string, stopIndex: number, stop: string}[] = [];
     
-    // Find all routes that contain the "from" stop
     busRoutes.forEach(route => {
       if (!route.isActive) return;
       
@@ -293,24 +321,32 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     });
     
-    // Look for common stops between routes containing "from" and routes containing "to"
+    // First, check for routes where we can transfer between them
     for (const fromRoute of fromRoutes) {
       for (const toRoute of toRoutes) {
-        // Skip the same route - we already checked direct routes
+        // Skip if the same route - we already checked direct routes
         if (fromRoute.routeId === toRoute.routeId) continue;
         
-        // Find common stops between these routes
+        // Find all potential transfer points between routes
         const fromRouteFull = busRoutes.find(r => r.id === fromRoute.routeId)!;
         const toRouteFull = busRoutes.find(r => r.id === toRoute.routeId)!;
         
-        for (const stop of fromRouteFull.stops) {
-          if (toRouteFull.stops.includes(stop)) {
-            // Found a transfer point
-            const fromRouteStopIndex = fromRouteFull.stops.indexOf(stop);
-            const toRouteStopIndex = toRouteFull.stops.indexOf(stop);
+        const fromRouteRemainingStops = fromRouteFull.stops.slice(fromRoute.stopIndex);
+        const toRouteRemainingStops = toRouteFull.stops.slice(0, toRoute.stopIndex + 1);
+        
+        // Find common stops that can serve as transfer points
+        for (const transferStop of fromRouteRemainingStops) {
+          const transferStopIndex = toRouteRemainingStops.findIndex(
+            stop => stop.toLowerCase() === transferStop.toLowerCase()
+          );
+          
+          if (transferStopIndex !== -1) {
+            // Found a valid transfer point
+            const transferStopInToRoute = toRouteRemainingStops[transferStopIndex];
+            const toRouteTransferIndex = toRouteFull.stops.indexOf(transferStopInToRoute);
             
-            // Check if the transfer makes sense (right direction)
-            if (fromRoute.stopIndex < fromRouteStopIndex && toRouteStopIndex < toRoute.stopIndex) {
+            // Ensure the transfer makes sense (in correct direction)
+            if (toRouteTransferIndex < toRoute.stopIndex) {
               return {
                 direct: false,
                 routes: [
@@ -318,15 +354,21 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     busId: fromRouteFull.id,
                     busName: fromRouteFull.name,
                     from: fromRouteFull.stops[fromRoute.stopIndex],
-                    to: stop,
-                    stops: fromRouteFull.stops.slice(fromRoute.stopIndex, fromRouteStopIndex + 1)
+                    to: transferStop,
+                    stops: fromRouteFull.stops.slice(
+                      fromRoute.stopIndex,
+                      fromRouteFull.stops.indexOf(transferStop) + 1
+                    )
                   },
                   {
                     busId: toRouteFull.id,
                     busName: toRouteFull.name,
-                    from: stop,
+                    from: transferStopInToRoute,
                     to: toRouteFull.stops[toRoute.stopIndex],
-                    stops: toRouteFull.stops.slice(toRouteStopIndex, toRoute.stopIndex + 1)
+                    stops: toRouteFull.stops.slice(
+                      toRouteTransferIndex,
+                      toRoute.stopIndex + 1
+                    )
                   }
                 ]
               };
@@ -336,7 +378,76 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
     
+    // If we didn't find any direct transfer, try to find routes with two transfers
+    // This is a simplified approach - in a real system, you'd want a more sophisticated algorithm
+    for (const fromRoute of fromRoutes) {
+      const fromRouteFull = busRoutes.find(r => r.id === fromRoute.routeId)!;
+      
+      // Get all possible transfer points from the fromRoute
+      const potentialTransfers = new Set<string>();
+      
+      for (let i = fromRoute.stopIndex + 1; i < fromRouteFull.stops.length; i++) {
+        busRoutes.forEach(route => {
+          if (route.id !== fromRoute.routeId && route.stops.includes(fromRouteFull.stops[i])) {
+            potentialTransfers.add(fromRouteFull.stops[i]);
+          }
+        });
+      }
+      
+      // For each transfer point, see if we can get to the destination
+      for (const transferStop of potentialTransfers) {
+        const result = findDirectRoute(transferStop, to);
+        if (result) {
+          // Found a two-step route
+          const fromToTransfer = {
+            busId: fromRouteFull.id,
+            busName: fromRouteFull.name,
+            from: fromRouteFull.stops[fromRoute.stopIndex],
+            to: transferStop,
+            stops: fromRouteFull.stops.slice(
+              fromRoute.stopIndex,
+              fromRouteFull.stops.indexOf(transferStop) + 1
+            )
+          };
+          
+          return {
+            direct: false,
+            routes: [fromToTransfer, ...result.routes]
+          };
+        }
+      }
+    }
+    
     return null;
+  };
+
+  // Add a favorite route
+  const addFavoriteRoute = (from: string, to: string) => {
+    const newFavorite: FavoriteRoute = {
+      id: `${from}-${to}-${Date.now()}`,
+      from,
+      to,
+      timestamp: new Date()
+    };
+    setFavoriteRoutes(prev => [newFavorite, ...prev]);
+  };
+
+  // Remove a favorite route
+  const removeFavoriteRoute = (id: string) => {
+    setFavoriteRoutes(favoriteRoutes.filter(route => route.id !== id));
+  };
+  
+  // Add to recent searches
+  const addRecentSearch = (from: string, to: string) => {
+    const newSearch = { from, to };
+    
+    // Remove if already exists to avoid duplicates
+    const filteredSearches = recentSearches.filter(
+      search => !(search.from === from && search.to === to)
+    );
+    
+    // Add to the beginning and limit to 5 recent searches
+    setRecentSearches([newSearch, ...filteredSearches].slice(0, 5));
   };
 
   // Add a new bus route
@@ -390,7 +501,12 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updateBusRoute,
       deleteBusRoute,
       addNewsUpdate,
-      deleteNewsUpdate
+      deleteNewsUpdate,
+      favoriteRoutes,
+      addFavoriteRoute,
+      removeFavoriteRoute,
+      recentSearches,
+      addRecentSearch
     }}>
       {children}
     </BusContext.Provider>

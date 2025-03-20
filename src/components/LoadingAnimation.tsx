@@ -22,7 +22,7 @@ const LoadingAnimation: React.FC<LoadingAnimationProps> = ({ fullScreen = false 
   return (
     <div 
       className={`flex flex-col justify-center items-center ${
-        fullScreen ? 'fixed inset-0 bg-white bg-opacity-90 backdrop-blur-sm z-50' : ''
+        fullScreen ? 'fixed inset-0 bg-white bg-opacity-90 backdrop-blur-sm z-50' : 'absolute inset-0 bg-white bg-opacity-60 backdrop-blur-sm z-20'
       }`}
     >
       <div className="loading-circle bg-white bg-opacity-40">

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, BusFront } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 import BusRouteTree from './BusRouteTree';
@@ -10,6 +10,7 @@ const SingleBusSearch: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredRoutes, setFilteredRoutes] = useState(busRoutes);
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
+  const routeDetailRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (searchTerm) {
@@ -30,11 +31,19 @@ const SingleBusSearch: React.FC = () => {
     // Simulate loading delay
     setTimeout(() => {
       setLoading(false);
+      // Scroll to top of page after selection
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 800);
   };
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4">
+      {selectedRoute && !loading && (
+        <div className="mb-8 animate-fade-in" ref={routeDetailRef}>
+          <BusRouteTree routeId={selectedRoute} />
+        </div>
+      )}
+
       <div className="search-container">
         <h2 className="text-2xl font-semibold text-bus-dark mb-6 text-center">
           Explore Bus Routes
@@ -77,13 +86,9 @@ const SingleBusSearch: React.FC = () => {
         </div>
       </div>
 
-      {loading && <LoadingAnimation />}
-      
-      {!loading && selectedRoute && (
-        <div className="mt-8 animate-fade-in">
-          <BusRouteTree routeId={selectedRoute} />
-        </div>
-      )}
+      <div className="relative">
+        {loading && <LoadingAnimation />}
+      </div>
     </div>
   );
 };

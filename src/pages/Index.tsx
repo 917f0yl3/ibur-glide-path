@@ -1,14 +1,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bus, Search, Route, ArrowRight } from 'lucide-react';
+import { Bus, Search, Route, ArrowRight, Heart, History } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import LoadingAnimation from '../components/LoadingAnimation';
 import { useBus } from '../context/BusContext';
 
 const Index = () => {
   const navigate = useNavigate();
-  const { busRoutes, setLoading } = useBus();
+  const { busRoutes, setLoading, favoriteRoutes, recentSearches } = useBus();
   const [initialLoading, setInitialLoading] = useState(true);
   const [animationComplete, setAnimationComplete] = useState(false);
 
@@ -27,6 +27,11 @@ const Index = () => {
 
     return () => clearTimeout(timer);
   }, [setLoading]);
+
+  const handleSearchRoute = (from: string, to: string) => {
+    // Navigate to search page with params
+    navigate(`/route-search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+  };
 
   if (initialLoading) {
     return <LoadingAnimation fullScreen />;
@@ -80,7 +85,61 @@ const Index = () => {
             </div>
           </div>
           
-          <div className={`mt-8 w-full max-w-3xl transition-all duration-700 delay-300 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+          {/* Favorite Routes */}
+          {favoriteRoutes.length > 0 && (
+            <div className={`mt-8 w-full max-w-3xl transition-all duration-700 delay-300 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+              <div className="glass-container p-6">
+                <div className="flex items-center mb-3">
+                  <Heart className="h-5 w-5 text-bus-primary mr-2" />
+                  <h2 className="text-lg font-medium text-gray-900">
+                    Favorite Routes
+                  </h2>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {favoriteRoutes.map(route => (
+                    <div 
+                      key={route.id}
+                      className="px-3 py-2 bg-white rounded-lg text-sm font-medium text-bus-primary border border-bus-light cursor-pointer hover:shadow-md transition-all flex items-center gap-1"
+                      onClick={() => handleSearchRoute(route.from, route.to)}
+                    >
+                      <span>{route.from}</span>
+                      <ArrowRight className="h-3 w-3 mx-1" />
+                      <span>{route.to}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {/* Recent Searches */}
+          {recentSearches.length > 0 && (
+            <div className={`mt-4 w-full max-w-3xl transition-all duration-700 delay-400 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+              <div className="glass-container p-6">
+                <div className="flex items-center mb-3">
+                  <History className="h-5 w-5 text-bus-primary mr-2" />
+                  <h2 className="text-lg font-medium text-gray-900">
+                    Recent Searches
+                  </h2>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {recentSearches.map((search, index) => (
+                    <div 
+                      key={index}
+                      className="px-3 py-2 bg-white rounded-lg text-sm font-medium text-gray-600 border border-gray-200 cursor-pointer hover:shadow-md transition-all flex items-center gap-1"
+                      onClick={() => handleSearchRoute(search.from, search.to)}
+                    >
+                      <span>{search.from}</span>
+                      <ArrowRight className="h-3 w-3 mx-1" />
+                      <span>{search.to}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <div className={`mt-4 w-full max-w-3xl transition-all duration-700 delay-500 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
             <div className="glass-container p-6">
               <h2 className="text-lg font-medium text-gray-900 mb-3">
                 Available Bus Routes
