@@ -1,0 +1,445 @@
+
+import React, { useState } from 'react';
+import { 
+  BusFront, PlusCircle, Info, Save, Trash2, AlertCircle, Edit,
+  Check, X, ArrowLeft, LogOut
+} from 'lucide-react';
+import { useBus } from '../context/BusContext';
+
+interface AdminDashboardProps {
+  onLogout: () => void;
+}
+
+type TabType = 'routes' | 'news';
+
+const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
+  const { 
+    busRoutes, 
+    newsUpdates, 
+    addBusRoute, 
+    updateBusRoute, 
+    deleteBusRoute,
+    addNewsUpdate,
+    deleteNewsUpdate
+  } = useBus();
+  
+  const [activeTab, setActiveTab] = useState<TabType>('routes');
+  
+  // Route management state
+  const [isAddingRoute, setIsAddingRoute] = useState(false);
+  const [editingRouteId, setEditingRouteId] = useState<string | null>(null);
+  const [newRouteName, setNewRouteName] = useState('');
+  const [newRouteStops, setNewRouteStops] = useState('');
+  
+  // News management state
+  const [isAddingNews, setIsAddingNews] = useState(false);
+  const [newNewsMessage, setNewNewsMessage] = useState('');
+  const [isUrgent, setIsUrgent] = useState(false);
+
+  const handleAddRoute = () => {
+    if (!newRouteName || !newRouteStops) return;
+    
+    const stops = newRouteStops.split('\n').map(stop => stop.trim()).filter(Boolean);
+    
+    addBusRoute({
+      name: newRouteName,
+      stops: stops,
+      isActive: true
+    });
+    
+    resetRouteForm();
+  };
+
+  const handleUpdateRoute = () => {
+    if (!editingRouteId || !newRouteName || !newRouteStops) return;
+    
+    const stops = newRouteStops.split('\n').map(stop => stop.trim()).filter(Boolean);
+    
+    updateBusRoute(editingRouteId, {
+      name: newRouteName,
+      stops: stops
+    });
+    
+    resetRouteForm();
+  };
+
+  const handleDeleteRoute = (routeId: string) => {
+    if (window.confirm('Are you sure you want to delete this route?')) {
+      deleteBusRoute(routeId);
+    }
+  };
+
+  const handleEditRoute = (routeId: string) => {
+    const route = busRoutes.find(r => r.id === routeId);
+    if (route) {
+      setEditingRouteId(routeId);
+      setNewRouteName(route.name);
+      setNewRouteStops(route.stops.join('\n'));
+      setIsAddingRoute(true);
+    }
+  };
+
+  const resetRouteForm = () => {
+    setIsAddingRoute(false);
+    setEditingRouteId(null);
+    setNewRouteName('');
+    setNewRouteStops('');
+  };
+
+  const handleToggleRouteStatus = (routeId: string, currentStatus: boolean | undefined) => {
+    updateBusRoute(routeId, { isActive: !currentStatus });
+  };
+
+  const handleAddNews = () => {
+    if (!newNewsMessage) return;
+    
+    addNewsUpdate({
+      message: newNewsMessage,
+      isUrgent: isUrgent
+    });
+    
+    resetNewsForm();
+  };
+
+  const resetNewsForm = () => {
+    setIsAddingNews(false);
+    setNewNewsMessage('');
+    setIsUrgent(false);
+  };
+
+  const handleDeleteNews = (newsId: string) => {
+    if (window.confirm('Are you sure you want to delete this announcement?')) {
+      deleteNewsUpdate(newsId);
+    }
+  };
+
+  const formatDate = (date: Date) => {
+    return new Date(date).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  return (
+    <div className="w-full max-w-4xl mx-auto px-4">
+      <div className="glass-container p-6">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-semibold text-gray-900">Admin Dashboard</h2>
+          <button
+            onClick={onLogout}
+            className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+          >
+            <LogOut className="h-4 w-4" />
+            Logout
+          </button>
+        </div>
+        
+        <div className="flex border-b border-gray-200 mb-6">
+          <button
+            onClick={() => setActiveTab('routes')}
+            className={`flex items-center gap-2 px-4 py-2 font-medium text-sm -mb-px ${
+              activeTab === 'routes'
+                ? 'text-bus-primary border-b-2 border-bus-primary'
+                : 'text-gray-600 hover:text-gray-800'
+            }`}
+          >
+            <BusFront className="h-4 w-4" />
+            Bus Routes
+          </button>
+          <button
+            onClick={() => setActiveTab('news')}
+            className={`flex items-center gap-2 px-4 py-2 font-medium text-sm -mb-px ${
+              activeTab === 'news'
+                ? 'text-bus-primary border-b-2 border-bus-primary'
+                : 'text-gray-600 hover:text-gray-800'
+            }`}
+          >
+            <Info className="h-4 w-4" />
+            News & Announcements
+          </button>
+        </div>
+        
+        {activeTab === 'routes' && (
+          <div className="space-y-6">
+            {isAddingRoute ? (
+              <div className="bg-white rounded-lg p-4 border border-gray-200 animate-fade-in">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-medium text-gray-900">
+                    {editingRouteId ? 'Edit Route' : 'Add New Route'}
+                  </h3>
+                  <button
+                    onClick={resetRouteForm}
+                    className="p-1 rounded-full hover:bg-gray-100"
+                  >
+                    <X className="h-5 w-5 text-gray-500" />
+                  </button>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="routeName" className="block text-sm font-medium text-gray-700 mb-1">
+                      Route Name
+                    </label>
+                    <input
+                      id="routeName"
+                      type="text"
+                      value={newRouteName}
+                      onChange={(e) => setNewRouteName(e.target.value)}
+                      className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
+                      placeholder="e.g. FR-15"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="routeStops" className="block text-sm font-medium text-gray-700 mb-1">
+                      Stops (one per line)
+                    </label>
+                    <textarea
+                      id="routeStops"
+                      value={newRouteStops}
+                      onChange={(e) => setNewRouteStops(e.target.value)}
+                      rows={8}
+                      className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
+                      placeholder="Enter stops, one per line"
+                    ></textarea>
+                  </div>
+                  
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={resetRouteForm}
+                      className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={editingRouteId ? handleUpdateRoute : handleAddRoute}
+                      className="flex items-center gap-2 px-4 py-2 rounded-md bg-bus-primary text-white hover:bg-bus-accent"
+                    >
+                      <Save className="h-4 w-4" />
+                      {editingRouteId ? 'Update' : 'Save'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex justify-end">
+                <button
+                  onClick={() => setIsAddingRoute(true)}
+                  className="flex items-center gap-2 px-4 py-2 rounded-md bg-bus-primary text-white hover:bg-bus-accent"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  Add Route
+                </button>
+              </div>
+            )}
+            
+            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Route
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Stops
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {busRoutes.map((route) => (
+                      <tr key={route.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <BusFront className="h-5 w-5 text-bus-primary mr-2" />
+                            <div className="text-sm font-medium text-gray-900">
+                              {route.name}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="text-sm text-gray-500">
+                            {route.stops.length} stops
+                            <span className="text-xs text-gray-400 block mt-1 truncate max-w-xs">
+                              {route.stops[0]} → {route.stops[route.stops.length - 1]}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <button
+                            onClick={() => handleToggleRouteStatus(route.id, route.isActive)}
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+                              route.isActive
+                                ? 'bg-green-100 text-green-800 hover:bg-green-200'
+                                : 'bg-red-100 text-red-800 hover:bg-red-200'
+                            }`}
+                          >
+                            {route.isActive ? (
+                              <>
+                                <Check className="h-3 w-3 mr-1" />
+                                Active
+                              </>
+                            ) : (
+                              <>
+                                <X className="h-3 w-3 mr-1" />
+                                Inactive
+                              </>
+                            )}
+                          </button>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <button
+                            onClick={() => handleEditRoute(route.id)}
+                            className="text-bus-primary hover:text-bus-accent mr-3"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteRoute(route.id)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    
+                    {busRoutes.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-8 text-center text-gray-500">
+                          No routes found. Add your first route!
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {activeTab === 'news' && (
+          <div className="space-y-6">
+            {isAddingNews ? (
+              <div className="bg-white rounded-lg p-4 border border-gray-200 animate-fade-in">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-medium text-gray-900">Add Announcement</h3>
+                  <button
+                    onClick={resetNewsForm}
+                    className="p-1 rounded-full hover:bg-gray-100"
+                  >
+                    <X className="h-5 w-5 text-gray-500" />
+                  </button>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="newsMessage" className="block text-sm font-medium text-gray-700 mb-1">
+                      Announcement Message
+                    </label>
+                    <textarea
+                      id="newsMessage"
+                      value={newNewsMessage}
+                      onChange={(e) => setNewNewsMessage(e.target.value)}
+                      rows={3}
+                      className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
+                      placeholder="Enter announcement message"
+                    ></textarea>
+                  </div>
+                  
+                  <div className="flex items-center">
+                    <input
+                      id="isUrgent"
+                      type="checkbox"
+                      checked={isUrgent}
+                      onChange={(e) => setIsUrgent(e.target.checked)}
+                      className="h-4 w-4 text-bus-primary focus:ring-bus-primary border-gray-300 rounded"
+                    />
+                    <label htmlFor="isUrgent" className="ml-2 block text-sm text-gray-700">
+                      Mark as urgent
+                    </label>
+                  </div>
+                  
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={resetNewsForm}
+                      className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleAddNews}
+                      className="flex items-center gap-2 px-4 py-2 rounded-md bg-bus-primary text-white hover:bg-bus-accent"
+                    >
+                      <Save className="h-4 w-4" />
+                      Publish
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex justify-end">
+                <button
+                  onClick={() => setIsAddingNews(true)}
+                  className="flex items-center gap-2 px-4 py-2 rounded-md bg-bus-primary text-white hover:bg-bus-accent"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  Add Announcement
+                </button>
+              </div>
+            )}
+            
+            <div className="space-y-3">
+              {newsUpdates.map((update) => (
+                <div
+                  key={update.id}
+                  className={`p-4 rounded-lg border flex items-start gap-3 ${
+                    update.isUrgent 
+                      ? 'bg-red-50 border-red-100' 
+                      : 'bg-white border-gray-200'
+                  }`}
+                >
+                  {update.isUrgent ? (
+                    <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
+                  ) : (
+                    <Info className="h-5 w-5 text-gray-400 flex-shrink-0" />
+                  )}
+                  <div className="flex-1">
+                    <p className={`text-sm ${update.isUrgent ? 'text-red-800' : 'text-gray-800'}`}>
+                      {update.message}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {formatDate(update.timestamp)}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => handleDeleteNews(update.id)}
+                    className="p-1 rounded-full hover:bg-gray-200 text-gray-500"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              
+              {newsUpdates.length === 0 && (
+                <div className="text-center py-8 text-gray-500 bg-white rounded-lg border border-gray-200">
+                  No announcements found. Add your first announcement!
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default AdminDashboard;

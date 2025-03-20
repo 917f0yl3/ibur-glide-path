@@ -1,0 +1,406 @@
+
+import React, { createContext, useContext, useState, useEffect } from 'react';
+
+// Define types for our data
+export type BusStop = string;
+
+export type BusRoute = {
+  id: string;
+  name: string;
+  stops: BusStop[];
+  isActive?: boolean;
+};
+
+export type RouteResult = {
+  direct: boolean;
+  routes: {
+    busId: string;
+    busName: string;
+    from: BusStop;
+    to: BusStop;
+    stops: BusStop[];
+  }[];
+};
+
+export type NewsUpdate = {
+  id: string;
+  message: string;
+  timestamp: Date;
+  isUrgent?: boolean;
+};
+
+type BusContextType = {
+  busRoutes: BusRoute[];
+  setBusRoutes: (routes: BusRoute[]) => void;
+  newsUpdates: NewsUpdate[];
+  setNewsUpdates: (updates: NewsUpdate[]) => void;
+  loading: boolean;
+  setLoading: (loading: boolean) => void;
+  findDirectRoute: (from: string, to: string) => RouteResult | null;
+  findConnectingRoutes: (from: string, to: string) => RouteResult | null;
+  addBusRoute: (route: Omit<BusRoute, 'id'>) => void;
+  updateBusRoute: (id: string, route: Partial<BusRoute>) => void;
+  deleteBusRoute: (id: string) => void;
+  addNewsUpdate: (update: Omit<NewsUpdate, 'id' | 'timestamp'>) => void;
+  deleteNewsUpdate: (id: string) => void;
+};
+
+const BusContext = createContext<BusContextType | undefined>(undefined);
+
+// Initial bus route data from your requirements
+const initialBusRoutes: BusRoute[] = [
+  {
+    id: 'FR-01',
+    name: 'FR-01',
+    stops: [
+      'Sohan', 'Faizabad Metro Station', 'IJP Metro Station', 'Potohar Metro Bus Station',
+      'MCI Model School', 'CDA Complaint Center', 'OGTI Stop', 'Sui Gas Stop', 'PTCL I-10',
+      'IESCO', 'Kurang Road Stop', 'I-10/I-11', 'Islamabad Medical Complex', 'National Police Academy',
+      'Police Foundation', 'Nust Metro Station', 'NUST'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-03A',
+    name: 'FR-03A',
+    stops: [
+      'PIMS Hospital', 'PIMS Metro Station', 'Katchery', 'F-8 Markaz', 'F-9 Park',
+      'Shaheen Chowk', 'Bahria University', 'Naval Complex', 'Faisal Masjid',
+      'Parveen Shakir Road', 'Kohsar Road', 'F-7 Markaz', 'Flower Market'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-04',
+    name: 'FR-04',
+    stops: [
+      'PIMS Hospital', 'Children Hospital', 'Rescue 15', 'Bank Colony', 'Salai Centre',
+      'Sitara Market', 'Pully Stop', 'Iqbal Hall', 'G-6/1,2', 'Melody Market',
+      'Abpara Market', 'Youth Hostel', 'Metropolitan Corporation', 'ICB College',
+      'NADRA Chowk', 'Lodges Park', 'Sukh Chayn Park', 'Ministry of Foreign Affairs',
+      'Radio Pakistan', 'National Library', 'Secretariate Police Station',
+      'Diplomatic Enclave Gate 4', 'Aiwan e Sadar Colony', 'Muslim Colony', 'Bari Imam'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-05',
+    name: 'FR-05',
+    stops: [
+      'Police Foundation', 'G-10 Metro Station', 'Sunday Bazar', 'G10/G11',
+      'Sumbal Road', 'Khayaban-e-Iqbal', 'NPF Housing Society', 'Multy Stop',
+      'Islamabad International Hospital', 'D-12 Service Road', 'IESCO D-12',
+      'D-12 Markaz', 'D-12'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-07',
+    name: 'FR-07',
+    stops: [
+      'PIMS Hospital', 'Children Hospital', 'NORI Hospital', 'Dental Hospital',
+      'G-8 Markaz', 'Development Park', 'Chaman Metro Station', 'Karachi Company',
+      'G-9 Markaz', 'Police Flats', 'College Morh', 'G-10 Markaz', 'PHA Flats',
+      'Tanki Stop', 'G-10/G-11', 'Institute of Modern Studies', 'G-11 Markaz',
+      'Mehrabad', 'Nust Metro Station', 'Bar Council', 'A.K Bari Road',
+      'Police Foundation Metro Station'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-08A',
+    name: 'FR-08A',
+    stops: [
+      'PIMS', 'TNT', 'Zero Point', 'CDA', 'Aabpara', 'Foreign Affairs Office',
+      'Kashmir Chowk', 'Rawal Dam Chowk', 'Rawal Town', 'School Board Stop',
+      'Rawal Dam Colony', 'NARC Colony', 'NIH Allergy Center', 'Shahzad Town',
+      'Park View City', 'Green Avenue', 'Chatta Bakhtawar', 'Hostel City',
+      'COMSATS University', 'Tamma Stop', 'Capt. Naeem Tufail Shaheed Chowk'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-08C',
+    name: 'FR-08C',
+    stops: [
+      'PIMS Hospital', 'TNT', 'H-8', 'Kachnar Park I-8', 'Faizabad',
+      'ITP Driving License Centre', 'Margalla Town', 'Garden Avenue', 'Rawal Town',
+      'School Board Stop', 'Rawal Dam Colony', 'N.A.R.C Colony', 'N.I.H Allergy Center',
+      'Shahzad Town', 'Park View City', 'Green Avenue', 'Chatta Bakhtawar',
+      'Hostel City', 'COMSATS University', 'Tamma Stop', 'Capt. Naeem Tufail Shaheed Chowk'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-09',
+    name: 'FR-09',
+    stops: [
+      'Sohan', 'Faizabad Metro Station', 'IJP Metro Station', 'Pindora Chungi',
+      'Katarian Chungi', 'Katarian Pull', 'CDA Stop', 'Pully Stop', 'Mandi Morh',
+      'Fauji Colony', 'Carriage Factory', 'Westridge', 'CTTI', 'Social Security Hospital',
+      'British Homes', 'Pir Wadahi Morh', 'Kohinoor Mill Colony', 'Kohinoor Meel'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-10',
+    name: 'FR-10',
+    stops: [
+      'Golra Mor Metro Station', 'N-5 Metro Station', '26 No. Chungi', 'G-15/F-15',
+      'Tarnol', 'Safia Road', 'Sara-e-Kharboza', 'Dhok Paracha', 'D-17', 'Sangjani',
+      'B-17 Gate No. 1', 'B-17 Gate No. 2', 'Margalla', 'Taxila Bypass',
+      'Wahdat Colony', 'Timber Market', 'Taxila'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-11',
+    name: 'FR-11',
+    stops: [
+      'N5 metro station', 'Motorway Chowk', 'Nust EME College', 'Golra mor Chowk',
+      'IMCG st 40 I-14', 'Ripah international University', 'St 32 14/4',
+      'Mian Chowk I-14', 'Fast Academy Shaheed Chowk'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-14',
+    name: 'FR-14',
+    stops: [
+      'Barakaho', 'Shahdra', 'Malpur', 'Lake-view Park', 'Dhokri Stop',
+      'Kashmir Chowk', 'Rawal Dam Chowk', 'Garden Avenue', 'Margla Town',
+      'ITP Driving License Center', 'Sohan', 'Faiz Abad Metro Station',
+      'IJP Metro Station', 'Pandora Chongi', 'Katarian Chongi', 'Katarian Pull',
+      'CDA Stop', 'Pull Stop', 'Mandi Morr'
+    ],
+    isActive: true
+  },
+  {
+    id: 'FR-14A',
+    name: 'FR-14A',
+    stops: [
+      'Barakaho Jilani Terminal', 'Col. Amanullah Road', 'Athal Chowk',
+      'Barakaho Bazar', 'Jaggi Stop', 'Bhera Pull', 'Imtiaz Mart', 'Nayi Abadi',
+      'Shahpur Link Road', 'Traders Colony', 'Akbar Niazi Hospital', 'Pullgrah',
+      'Dhok Badam', 'Punjab College', 'Alwadi Colony', 'Satra Meel'
+    ],
+    isActive: true
+  }
+];
+
+// Sample news updates
+const initialNewsUpdates: NewsUpdate[] = [
+  {
+    id: '1',
+    message: 'Route FR-01 will operate with limited capacity today',
+    timestamp: new Date(),
+    isUrgent: false
+  },
+  {
+    id: '2',
+    message: 'FR-10 service temporarily suspended due to road maintenance',
+    timestamp: new Date(),
+    isUrgent: true
+  }
+];
+
+export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [busRoutes, setBusRoutes] = useState<BusRoute[]>(() => {
+    const saved = localStorage.getItem('busRoutes');
+    return saved ? JSON.parse(saved) : initialBusRoutes;
+  });
+  
+  const [newsUpdates, setNewsUpdates] = useState<NewsUpdate[]>(() => {
+    const saved = localStorage.getItem('newsUpdates');
+    return saved ? JSON.parse(saved) : initialNewsUpdates;
+  });
+  
+  const [loading, setLoading] = useState<boolean>(false);
+
+  // Save to localStorage whenever data changes
+  useEffect(() => {
+    localStorage.setItem('busRoutes', JSON.stringify(busRoutes));
+  }, [busRoutes]);
+
+  useEffect(() => {
+    localStorage.setItem('newsUpdates', JSON.stringify(newsUpdates));
+  }, [newsUpdates]);
+
+  // Find direct route between two stops
+  const findDirectRoute = (from: string, to: string): RouteResult | null => {
+    from = from.trim().toLowerCase();
+    to = to.trim().toLowerCase();
+
+    for (const route of busRoutes) {
+      if (!route.isActive) continue;
+      
+      const fromIndex = route.stops.findIndex(
+        stop => stop.toLowerCase().includes(from)
+      );
+      const toIndex = route.stops.findIndex(
+        stop => stop.toLowerCase().includes(to)
+      );
+
+      if (fromIndex !== -1 && toIndex !== -1) {
+        // Check if "from" comes before "to" in the route
+        if (fromIndex < toIndex) {
+          return {
+            direct: true,
+            routes: [{
+              busId: route.id,
+              busName: route.name,
+              from: route.stops[fromIndex],
+              to: route.stops[toIndex],
+              stops: route.stops.slice(fromIndex, toIndex + 1)
+            }]
+          };
+        }
+      }
+    }
+    return null;
+  };
+
+  // Find connecting routes (requires changing buses)
+  const findConnectingRoutes = (from: string, to: string): RouteResult | null => {
+    from = from.trim().toLowerCase();
+    to = to.trim().toLowerCase();
+    
+    // Try to find routes with common stops
+    const fromRoutes: {routeId: string, routeName: string, stopIndex: number, stop: string}[] = [];
+    const toRoutes: {routeId: string, routeName: string, stopIndex: number, stop: string}[] = [];
+    
+    // Find all routes that contain the "from" stop
+    busRoutes.forEach(route => {
+      if (!route.isActive) return;
+      
+      route.stops.forEach((stop, index) => {
+        if (stop.toLowerCase().includes(from)) {
+          fromRoutes.push({
+            routeId: route.id,
+            routeName: route.name,
+            stopIndex: index,
+            stop
+          });
+        }
+        if (stop.toLowerCase().includes(to)) {
+          toRoutes.push({
+            routeId: route.id, 
+            routeName: route.name,
+            stopIndex: index,
+            stop
+          });
+        }
+      });
+    });
+    
+    // Look for common stops between routes containing "from" and routes containing "to"
+    for (const fromRoute of fromRoutes) {
+      for (const toRoute of toRoutes) {
+        // Skip the same route - we already checked direct routes
+        if (fromRoute.routeId === toRoute.routeId) continue;
+        
+        // Find common stops between these routes
+        const fromRouteFull = busRoutes.find(r => r.id === fromRoute.routeId)!;
+        const toRouteFull = busRoutes.find(r => r.id === toRoute.routeId)!;
+        
+        for (const stop of fromRouteFull.stops) {
+          if (toRouteFull.stops.includes(stop)) {
+            // Found a transfer point
+            const fromRouteStopIndex = fromRouteFull.stops.indexOf(stop);
+            const toRouteStopIndex = toRouteFull.stops.indexOf(stop);
+            
+            // Check if the transfer makes sense (right direction)
+            if (fromRoute.stopIndex < fromRouteStopIndex && toRouteStopIndex < toRoute.stopIndex) {
+              return {
+                direct: false,
+                routes: [
+                  {
+                    busId: fromRouteFull.id,
+                    busName: fromRouteFull.name,
+                    from: fromRouteFull.stops[fromRoute.stopIndex],
+                    to: stop,
+                    stops: fromRouteFull.stops.slice(fromRoute.stopIndex, fromRouteStopIndex + 1)
+                  },
+                  {
+                    busId: toRouteFull.id,
+                    busName: toRouteFull.name,
+                    from: stop,
+                    to: toRouteFull.stops[toRoute.stopIndex],
+                    stops: toRouteFull.stops.slice(toRouteStopIndex, toRoute.stopIndex + 1)
+                  }
+                ]
+              };
+            }
+          }
+        }
+      }
+    }
+    
+    return null;
+  };
+
+  // Add a new bus route
+  const addBusRoute = (route: Omit<BusRoute, 'id'>) => {
+    const newRoute: BusRoute = {
+      ...route,
+      id: route.name,
+      isActive: true
+    };
+    setBusRoutes([...busRoutes, newRoute]);
+  };
+
+  // Update a bus route
+  const updateBusRoute = (id: string, updates: Partial<BusRoute>) => {
+    setBusRoutes(busRoutes.map(route => 
+      route.id === id ? { ...route, ...updates } : route
+    ));
+  };
+
+  // Delete a bus route
+  const deleteBusRoute = (id: string) => {
+    setBusRoutes(busRoutes.filter(route => route.id !== id));
+  };
+
+  // Add a news update
+  const addNewsUpdate = (update: Omit<NewsUpdate, 'id' | 'timestamp'>) => {
+    const newUpdate: NewsUpdate = {
+      ...update,
+      id: Date.now().toString(),
+      timestamp: new Date()
+    };
+    setNewsUpdates([newUpdate, ...newsUpdates]);
+  };
+
+  // Delete a news update
+  const deleteNewsUpdate = (id: string) => {
+    setNewsUpdates(newsUpdates.filter(update => update.id !== id));
+  };
+
+  return (
+    <BusContext.Provider value={{
+      busRoutes,
+      setBusRoutes,
+      newsUpdates,
+      setNewsUpdates,
+      loading,
+      setLoading,
+      findDirectRoute,
+      findConnectingRoutes,
+      addBusRoute,
+      updateBusRoute,
+      deleteBusRoute,
+      addNewsUpdate,
+      deleteNewsUpdate
+    }}>
+      {children}
+    </BusContext.Provider>
+  );
+};
+
+export const useBus = () => {
+  const context = useContext(BusContext);
+  if (context === undefined) {
+    throw new Error('useBus must be used within a BusProvider');
+  }
+  return context;
+};
