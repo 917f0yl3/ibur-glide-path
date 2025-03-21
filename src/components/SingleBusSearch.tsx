@@ -40,7 +40,7 @@ const SingleBusSearch: React.FC = () => {
     }, 800);
   };
 
-  // Get the limited display routes
+  // Get the limited display routes - show exactly 3
   const displayRoutes = showAllRoutes 
     ? filteredRoutes 
     : (searchTerm ? filteredRoutes : filteredRoutes.slice(0, 3));

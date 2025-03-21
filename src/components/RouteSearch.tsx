@@ -38,14 +38,14 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   // Extract all unique stops from all routes
   const allStops = [...new Set(busRoutes.flatMap(route => route.stops))];
 
-  // Generate random suggestions for empty fields
-  const getRandomSuggestions = (count: number) => {
-    if (allStops.length <= count) return allStops;
+  // Generate random suggestions for empty fields - exactly 5 suggestions
+  const getRandomSuggestions = () => {
+    if (allStops.length <= 5) return allStops;
     
     const randomStops: string[] = [];
     const usedIndices = new Set<number>();
     
-    while (randomStops.length < count) {
+    while (randomStops.length < 5) {
       const randomIndex = Math.floor(Math.random() * allStops.length);
       if (!usedIndices.has(randomIndex)) {
         usedIndices.add(randomIndex);
@@ -79,7 +79,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     };
   }, []);
 
-  // Improved suggestion logic to handle with/without dashes
+  // Improved suggestion logic to handle with/without dashes - exactly 5 suggestions
   useEffect(() => {
     if (from) {
       const normalizedFrom = from.toLowerCase();
@@ -91,16 +91,16 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
         
         return stopLower.includes(normalizedFrom) || 
                stopNoDash.includes(inputNoDash);
-      }).slice(0, 5); // Limit to 5 suggestions
+      }).slice(0, 5); // Limit to exactly 5 suggestions
       
       setFromSuggestions(suggestions);
     } else {
-      // Show random suggestions when field is empty
-      setFromSuggestions(getRandomSuggestions(5));
+      // Show exactly 5 random suggestions when field is empty
+      setFromSuggestions(getRandomSuggestions());
     }
   }, [from, allStops]);
 
-  // Similarly improved for destination suggestions
+  // Similarly improved for destination suggestions - exactly 5 suggestions
   useEffect(() => {
     if (to) {
       const normalizedTo = to.toLowerCase();
@@ -112,12 +112,12 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
         
         return stopLower.includes(normalizedTo) || 
                stopNoDash.includes(inputNoDash);
-      }).slice(0, 5); // Limit to 5 suggestions
+      }).slice(0, 5); // Limit to exactly 5 suggestions
       
       setToSuggestions(suggestions);
     } else {
-      // Show random suggestions when field is empty
-      setToSuggestions(getRandomSuggestions(5));
+      // Show exactly 5 random suggestions when field is empty
+      setToSuggestions(getRandomSuggestions());
     }
   }, [to, allStops]);
 
