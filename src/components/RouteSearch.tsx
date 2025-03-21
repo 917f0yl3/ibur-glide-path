@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, ArrowRight, Heart, Star } from 'lucide-react';
 import { useBus } from '../context/BusContext';
@@ -38,7 +37,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   // Extract all unique stops from all routes
   const allStops = [...new Set(busRoutes.flatMap(route => route.stops))];
 
-  // Generate random suggestions for empty fields - exactly 5 suggestions
+  // Generate exactly 5 random suggestions
   const getRandomSuggestions = () => {
     if (allStops.length <= 5) return allStops;
     
@@ -79,7 +78,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     };
   }, []);
 
-  // Improved suggestion logic to handle with/without dashes - exactly 5 suggestions
+  // Handle from suggestions with dependency array to prevent infinite loop
   useEffect(() => {
     if (from) {
       const normalizedFrom = from.toLowerCase();
@@ -96,11 +95,12 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       setFromSuggestions(suggestions);
     } else {
       // Show exactly 5 random suggestions when field is empty
-      setFromSuggestions(getRandomSuggestions());
+      const randomSuggestions = getRandomSuggestions();
+      setFromSuggestions(randomSuggestions);
     }
-  }, [from, allStops]);
+  }, [from, busRoutes]); // Only depend on from and busRoutes, not allStops
 
-  // Similarly improved for destination suggestions - exactly 5 suggestions
+  // Handle to suggestions with proper dependency array
   useEffect(() => {
     if (to) {
       const normalizedTo = to.toLowerCase();
@@ -117,9 +117,10 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       setToSuggestions(suggestions);
     } else {
       // Show exactly 5 random suggestions when field is empty
-      setToSuggestions(getRandomSuggestions());
+      const randomSuggestions = getRandomSuggestions();
+      setToSuggestions(randomSuggestions);
     }
-  }, [to, allStops]);
+  }, [to, busRoutes]); // Only depend on to and busRoutes, not allStops
 
   const handleSearch = () => {
     if (!from || !to) return;

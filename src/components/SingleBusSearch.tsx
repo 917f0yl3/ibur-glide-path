@@ -5,6 +5,7 @@ import { useBus } from '../context/BusContext';
 import BusRouteTree from './BusRouteTree';
 import LoadingAnimation from './LoadingAnimation';
 import { Input } from './ui/input';
+import MobileNavbar from './MobileNavbar';
 
 const SingleBusSearch: React.FC = () => {
   const { busRoutes, loading, setLoading } = useBus();
@@ -49,7 +50,7 @@ const SingleBusSearch: React.FC = () => {
   const hasMoreRoutes = !showAllRoutes && filteredRoutes.length > 3 && !searchTerm;
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4">
+    <div className="w-full max-w-4xl mx-auto px-4 pb-24">
       {selectedRoute && !loading && (
         <div className="mb-8 animate-fade-in" ref={routeDetailRef}>
           <BusRouteTree routeId={selectedRoute} />
@@ -121,6 +122,8 @@ const SingleBusSearch: React.FC = () => {
       <div className="relative">
         {loading && <LoadingAnimation />}
       </div>
+      
+      <MobileNavbar />
     </div>
   );
 };

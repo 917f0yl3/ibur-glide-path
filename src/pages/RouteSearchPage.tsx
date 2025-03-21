@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import RouteSearch from '../components/RouteSearch';
 import LoadingAnimation from '../components/LoadingAnimation';
+import MobileNavbar from '../components/MobileNavbar';
 
 const RouteSearchPage = () => {
   const [loading, setLoading] = useState(true);
@@ -33,11 +34,13 @@ const RouteSearchPage = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8 pb-24">
         <div className="animate-fade-in">
           <RouteSearch initialFrom={fromParam || ''} initialTo={toParam || ''} />
         </div>
       </main>
+      
+      <MobileNavbar />
     </div>
   );
 };

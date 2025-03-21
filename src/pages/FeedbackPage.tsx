@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import FeedbackForm from '../components/FeedbackForm';
 import LoadingAnimation from '../components/LoadingAnimation';
+import MobileNavbar from '../components/MobileNavbar';
 
 const FeedbackPage = () => {
   const [loading, setLoading] = useState(true);
@@ -26,11 +27,13 @@ const FeedbackPage = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className="container mx-auto px-4 py-12">
+      <main className="container mx-auto px-4 py-12 pb-24">
         <div className="animate-fade-in">
           <FeedbackForm />
         </div>
       </main>
+      
+      <MobileNavbar />
     </div>
   );
 };
