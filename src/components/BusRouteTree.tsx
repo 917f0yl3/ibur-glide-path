@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Bus, Map } from 'lucide-react';
+import { Bus, Map, CreditCard } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 
 interface BusRouteTreeProps {
@@ -28,20 +28,29 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
             <p className="text-sm text-gray-600">{route.stops.length} stops</p>
           </div>
         </div>
-        <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-          route.isActive 
-            ? 'bg-green-100 text-green-800' 
-            : 'bg-red-100 text-red-800'
-        }`}>
-          {route.isActive ? 'Active' : 'Inactive'}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+            route.isActive 
+              ? 'bg-green-100 text-green-800' 
+              : 'bg-red-100 text-red-800'
+          }`}>
+            {route.isActive ? 'Active' : 'Inactive'}
+          </span>
+          <span className="px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800 flex items-center">
+            <CreditCard className="h-4 w-4 mr-1" />
+            Fare: Rs. 50/-
+          </span>
+        </div>
       </div>
       
       <div className="mt-4 flex justify-center mb-6">
         <div className="bg-white bg-opacity-60 rounded-lg p-4 flex items-center gap-3 shadow-sm">
           <Map className="h-5 w-5 text-bus-primary" />
           <span className="text-sm font-medium text-gray-800">
-            {route.stops[0]} → {route.stops[route.stops.length - 1]}
+            <span className="bg-green-100 text-green-800 px-2 py-1 rounded mr-1">FROM</span> 
+            {route.stops[0]} → 
+            <span className="bg-red-100 text-red-800 px-2 py-1 rounded ml-1">TO</span> 
+            {route.stops[route.stops.length - 1]}
           </span>
         </div>
       </div>
@@ -62,13 +71,17 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
               </div>
               <div>
                 <p className={`font-medium ${
-                  index === 0 || index === route.stops.length - 1 
-                    ? 'text-gray-900' 
+                  index === 0 
+                    ? 'text-green-800 bg-green-100 px-2 py-1 rounded inline-block' : 
+                  index === route.stops.length - 1 
+                    ? 'text-red-800 bg-red-100 px-2 py-1 rounded inline-block' 
                     : 'text-gray-700'
                 }`}>
                   {stop}
+                  {index === 0 && <span className="ml-2 text-xs font-bold">FROM</span>}
+                  {index === route.stops.length - 1 && <span className="ml-2 text-xs font-bold">TO</span>}
                 </p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-gray-500 mt-1">
                   {index === 0 ? 'Starting Point' : 
                    index === route.stops.length - 1 ? 'Final Destination' : 
                    `Stop #${index}`}
