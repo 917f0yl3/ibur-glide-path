@@ -1,15 +1,17 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, BusFront } from 'lucide-react';
+import { Search, BusFront, Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 import BusRouteTree from './BusRouteTree';
 import LoadingAnimation from './LoadingAnimation';
+import { Input } from './ui/input';
 
 const SingleBusSearch: React.FC = () => {
   const { busRoutes, loading, setLoading } = useBus();
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredRoutes, setFilteredRoutes] = useState(busRoutes);
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
+  const [showAllRoutes, setShowAllRoutes] = useState(false);
   const routeDetailRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -19,8 +21,10 @@ const SingleBusSearch: React.FC = () => {
         route.stops.some(stop => stop.toLowerCase().includes(searchTerm.toLowerCase()))
       );
       setFilteredRoutes(filtered);
+      setShowAllRoutes(true); // Always show all when searching
     } else {
       setFilteredRoutes(busRoutes);
+      setShowAllRoutes(false); // Reset to only showing 4 when search is cleared
     }
   }, [searchTerm, busRoutes]);
 
@@ -36,6 +40,14 @@ const SingleBusSearch: React.FC = () => {
     }, 800);
   };
 
+  // Get the limited display routes
+  const displayRoutes = showAllRoutes 
+    ? filteredRoutes 
+    : (searchTerm ? filteredRoutes : filteredRoutes.slice(0, 4));
+  
+  // Check if there are more routes to show
+  const hasMoreRoutes = !showAllRoutes && filteredRoutes.length > 4 && !searchTerm;
+
   return (
     <div className="w-full max-w-4xl mx-auto px-4">
       {selectedRoute && !loading && (
@@ -44,8 +56,8 @@ const SingleBusSearch: React.FC = () => {
         </div>
       )}
 
-      <div className="search-container">
-        <h2 className="text-2xl font-semibold text-bus-dark mb-6 text-center">
+      <div className="search-container bg-gradient-to-r from-blue-50 to-sky-50 animate-fade-in">
+        <h2 className="text-2xl font-semibold text-bus-dark mb-6 text-center bg-clip-text text-transparent bg-gradient-to-r from-bus-primary to-bus-accent">
           Explore Bus Routes
         </h2>
         
@@ -53,33 +65,53 @@ const SingleBusSearch: React.FC = () => {
           <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
             <Search className="h-5 w-5 text-gray-400" />
           </div>
-          <input
+          <Input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by bus number or stop name..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
+            className="w-full pl-10 pr-4 py-2 rounded-lg border-gray-300 focus:border-bus-primary focus:ring-bus-primary hover:border-bus-light transition-all duration-300"
           />
         </div>
         
-        <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-          {filteredRoutes.map((route) => (
+        <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          {displayRoutes.map((route) => (
             <button
               key={route.id}
               onClick={() => handleRouteSelect(route.id)}
-              className={`p-3 rounded-lg transition-all duration-200 flex flex-col items-center justify-center ${
+              className={`p-3 rounded-lg transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center ${
                 selectedRoute === route.id
-                  ? 'bg-bus-primary text-white'
-                  : 'bg-white hover:bg-gray-100 text-gray-800 border border-gray-200'
+                  ? 'bg-gradient-to-r from-bus-primary to-bus-accent text-white shadow-md'
+                  : 'bg-white hover:bg-blue-50 text-gray-800 border border-gray-200 hover:shadow-md'
               }`}
             >
-              <BusFront className={`h-6 w-6 ${selectedRoute === route.id ? 'text-white' : 'text-bus-primary'}`} />
-              <span className="mt-1 text-sm font-medium">{route.name}</span>
+              <BusFront className={`h-6 w-6 ${selectedRoute === route.id ? 'text-white' : 'text-bus-primary'} mb-1`} />
+              <span className={`text-sm font-medium ${selectedRoute === route.id ? 'text-white' : ''}`}>{route.name}</span>
             </button>
           ))}
           
+          {hasMoreRoutes && (
+            <button
+              onClick={() => setShowAllRoutes(true)}
+              className="p-3 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex flex-col items-center justify-center hover:shadow-md"
+            >
+              <Plus className="h-6 w-6 mb-1" />
+              <span className="text-sm font-medium">Show All</span>
+            </button>
+          )}
+          
+          {showAllRoutes && !searchTerm && (
+            <button
+              onClick={() => setShowAllRoutes(false)}
+              className="p-3 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex flex-col items-center justify-center hover:shadow-md col-span-full"
+            >
+              <ChevronUp className="h-5 w-5" />
+              <span className="text-sm font-medium">Show Less</span>
+            </button>
+          )}
+          
           {filteredRoutes.length === 0 && (
-            <div className="col-span-full text-center py-8 text-gray-500">
+            <div className="col-span-full text-center py-8 text-gray-500 animate-fade-in">
               No routes found matching "{searchTerm}"
             </div>
           )}

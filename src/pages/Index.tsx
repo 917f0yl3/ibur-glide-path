@@ -1,16 +1,26 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bus, Search, Route, ArrowRight, Heart, History } from 'lucide-react';
+import { Bus, Search, Route, ArrowRight, Heart, History, Star } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import LoadingAnimation from '../components/LoadingAnimation';
 import { useBus } from '../context/BusContext';
+import { toast } from "../components/ui/use-toast";
 
 const Index = () => {
   const navigate = useNavigate();
-  const { busRoutes, setLoading, favoriteRoutes, recentSearches } = useBus();
+  const { 
+    busRoutes, 
+    setLoading, 
+    favoriteRoutes, 
+    recentSearches, 
+    addFavoriteRoute,
+    removeFavoriteRoute
+  } = useBus();
+  
   const [initialLoading, setInitialLoading] = useState(true);
   const [animationComplete, setAnimationComplete] = useState(false);
+  const [favoriteBuses, setFavoriteBuses] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     setLoading(true);
@@ -33,6 +43,26 @@ const Index = () => {
     navigate(`/route-search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
   };
 
+  const toggleFavoriteBus = (busId: string) => {
+    setFavoriteBuses(prev => {
+      const newFavorites = new Set(prev);
+      if (newFavorites.has(busId)) {
+        newFavorites.delete(busId);
+        toast({
+          title: "Removed from favorites",
+          description: `Bus ${busId} removed from favorites`,
+        });
+      } else {
+        newFavorites.add(busId);
+        toast({
+          title: "Added to favorites",
+          description: `Bus ${busId} added to favorites`,
+        });
+      }
+      return newFavorites;
+    });
+  };
+
   if (initialLoading) {
     return <LoadingAnimation fullScreen />;
   }
@@ -44,10 +74,10 @@ const Index = () => {
       <main className="container mx-auto px-4 py-8">
         <section className={`flex flex-col items-center justify-center min-h-[70vh] transition-all duration-700 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
           <div className="text-center mb-12 max-w-3xl">
-            <div className="inline-flex items-center justify-center h-20 w-20 bg-bus-primary rounded-full mb-6 shadow-lg animate-scale-in">
+            <div className="inline-flex items-center justify-center h-20 w-20 bg-gradient-to-r from-bus-primary to-bus-accent rounded-full mb-6 shadow-lg animate-scale-in">
               <Bus className="h-10 w-10 text-white" />
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+            <h1 className="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-bus-primary to-bus-accent mb-4">
               BusConnect
             </h1>
             <p className="text-xl text-gray-700 mb-8">
@@ -57,9 +87,9 @@ const Index = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <button
                 onClick={() => navigate('/route-search')}
-                className="flex items-center justify-center gap-3 px-6 py-4 bg-white bg-opacity-70 backdrop-blur-sm rounded-xl border border-white border-opacity-40 shadow-lg hover:shadow-xl transition-all duration-300 group"
+                className="flex items-center justify-center gap-3 px-6 py-4 bg-white bg-opacity-70 backdrop-blur-sm rounded-xl border border-white border-opacity-40 shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]"
               >
-                <div className="p-2 bg-bus-primary rounded-lg group-hover:bg-bus-accent transition-colors">
+                <div className="p-2 bg-gradient-to-r from-bus-primary to-bus-accent rounded-lg group-hover:scale-110 transition-all">
                   <Search className="h-6 w-6 text-white" />
                 </div>
                 <div className="text-left">
@@ -71,9 +101,9 @@ const Index = () => {
               
               <button
                 onClick={() => navigate('/single-bus')}
-                className="flex items-center justify-center gap-3 px-6 py-4 bg-white bg-opacity-70 backdrop-blur-sm rounded-xl border border-white border-opacity-40 shadow-lg hover:shadow-xl transition-all duration-300 group"
+                className="flex items-center justify-center gap-3 px-6 py-4 bg-white bg-opacity-70 backdrop-blur-sm rounded-xl border border-white border-opacity-40 shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]"
               >
-                <div className="p-2 bg-bus-primary rounded-lg group-hover:bg-bus-accent transition-colors">
+                <div className="p-2 bg-gradient-to-r from-bus-primary to-bus-accent rounded-lg group-hover:scale-110 transition-all">
                   <Route className="h-6 w-6 text-white" />
                 </div>
                 <div className="text-left">
@@ -88,9 +118,9 @@ const Index = () => {
           {/* Favorite Routes */}
           {favoriteRoutes.length > 0 && (
             <div className={`mt-8 w-full max-w-3xl transition-all duration-700 delay-300 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-              <div className="glass-container p-6">
+              <div className="glass-container p-6 hover:shadow-xl transition-all duration-300">
                 <div className="flex items-center mb-3">
-                  <Heart className="h-5 w-5 text-bus-primary mr-2" />
+                  <Heart className="h-5 w-5 text-bus-primary mr-2 fill-bus-light" />
                   <h2 className="text-lg font-medium text-gray-900">
                     Favorite Routes
                   </h2>
@@ -99,7 +129,7 @@ const Index = () => {
                   {favoriteRoutes.map(route => (
                     <div 
                       key={route.id}
-                      className="px-3 py-2 bg-white rounded-lg text-sm font-medium text-bus-primary border border-bus-light cursor-pointer hover:shadow-md transition-all flex items-center gap-1"
+                      className="px-3 py-2 bg-white rounded-lg text-sm font-medium text-bus-primary border border-bus-light cursor-pointer hover:shadow-md transition-all flex items-center gap-1 hover:scale-105"
                       onClick={() => handleSearchRoute(route.from, route.to)}
                     >
                       <span>{route.from}</span>
@@ -115,7 +145,7 @@ const Index = () => {
           {/* Recent Searches */}
           {recentSearches.length > 0 && (
             <div className={`mt-4 w-full max-w-3xl transition-all duration-700 delay-400 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-              <div className="glass-container p-6">
+              <div className="glass-container p-6 hover:shadow-xl transition-all duration-300">
                 <div className="flex items-center mb-3">
                   <History className="h-5 w-5 text-bus-primary mr-2" />
                   <h2 className="text-lg font-medium text-gray-900">
@@ -126,7 +156,7 @@ const Index = () => {
                   {recentSearches.map((search, index) => (
                     <div 
                       key={index}
-                      className="px-3 py-2 bg-white rounded-lg text-sm font-medium text-gray-600 border border-gray-200 cursor-pointer hover:shadow-md transition-all flex items-center gap-1"
+                      className="px-3 py-2 bg-white rounded-lg text-sm font-medium text-gray-600 border border-gray-200 cursor-pointer hover:shadow-md transition-all flex items-center gap-1 hover:scale-105"
                       onClick={() => handleSearchRoute(search.from, search.to)}
                     >
                       <span>{search.from}</span>
@@ -140,18 +170,32 @@ const Index = () => {
           )}
           
           <div className={`mt-4 w-full max-w-3xl transition-all duration-700 delay-500 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-            <div className="glass-container p-6">
+            <div className="glass-container p-6 hover:shadow-xl transition-all duration-300">
               <h2 className="text-lg font-medium text-gray-900 mb-3">
                 Available Bus Routes
               </h2>
               <div className="flex flex-wrap gap-2">
                 {busRoutes.filter(route => route.isActive).map(route => (
-                  <div 
-                    key={route.id}
-                    className="px-3 py-1.5 bg-white rounded-lg text-sm font-medium text-bus-primary border border-bus-light cursor-pointer hover:shadow-md transition-all"
-                    onClick={() => navigate('/single-bus')}
-                  >
-                    {route.name}
+                  <div key={route.id} className="relative group">
+                    <div 
+                      className="px-3 py-1.5 bg-white rounded-lg text-sm font-medium text-bus-primary border border-bus-light cursor-pointer hover:shadow-md transition-all flex items-center gap-1 hover:scale-105"
+                      onClick={() => navigate('/single-bus')}
+                    >
+                      {route.name}
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavoriteBus(route.id);
+                        }}
+                        className="ml-1.5 p-0.5 text-gray-400 hover:text-bus-primary transition-colors"
+                        aria-label={favoriteBuses.has(route.id) ? "Remove from favorites" : "Add to favorites"}
+                      >
+                        <Star 
+                          className="h-3.5 w-3.5" 
+                          fill={favoriteBuses.has(route.id) ? "#BAE6FD" : "none"} 
+                        />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

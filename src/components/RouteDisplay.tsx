@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Bus, ArrowRight, AlertCircle, Clock, MapPin } from 'lucide-react';
+import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp } from 'lucide-react';
 import { RouteResult } from '../context/BusContext';
 
 interface RouteDisplayProps {
@@ -11,6 +11,15 @@ interface RouteDisplayProps {
 
 const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
+  const [openStops, setOpenStops] = useState<Record<string, boolean>>({});
+  
+  // Toggle open/close for intermediate stops
+  const toggleStops = (routeIndex: number) => {
+    setOpenStops(prev => ({
+      ...prev,
+      [routeIndex]: !prev[routeIndex]
+    }));
+  };
   
   // Handle no routes case
   if (results.length === 1 && 'noRoute' in results[0]) {
@@ -43,48 +52,12 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
   const currentRoute = routesWithStopCount[selectedRouteIndex].route;
   const currentTotalStops = routesWithStopCount[selectedRouteIndex].totalStops;
   
-  // Group routes by bus lines (for showing similar route alternatives)
-  const routesByBusLine = routesWithStopCount.reduce((acc, item) => {
-    const busLine = item.route.routes.map(r => r.busId).join(',');
-    if (!acc[busLine]) acc[busLine] = [];
-    acc[busLine].push(item);
-    return acc;
-  }, {} as Record<string, typeof routesWithStopCount[0][]>);
-  
   return (
-    <div className="search-container bg-opacity-60 animate-fade-in">
+    <div className="search-container bg-gradient-to-r from-blue-50 to-cyan-50 animate-fade-in">
       <div className="mb-6">
-        <h3 className="text-xl font-semibold text-gray-900 mb-4">
+        <h3 className="text-xl font-semibold text-gray-900 mb-4 bg-clip-text text-transparent bg-gradient-to-r from-bus-primary to-bus-accent">
           {routesWithStopCount.length} {routesWithStopCount.length === 1 ? 'route' : 'routes'} found from {from} to {to}
         </h3>
-        
-        {/* Bus line summary */}
-        <div className="grid grid-cols-1 gap-3 mb-6">
-          <div className="flex flex-wrap gap-2 mb-3">
-            {Object.entries(routesByBusLine).map(([busLine, routes], index) => {
-              const busNames = routes[0].route.routes.map(r => r.busName).join(' → ');
-              const shortestInGroup = routes.reduce((prev, curr) => 
-                prev.totalStops <= curr.totalStops ? prev : curr
-              );
-              
-              const isShortestOverall = shortestInGroup === routesWithStopCount[0];
-              
-              return (
-                <div 
-                  key={index}
-                  className="inline-flex items-center bg-gray-50 border rounded-full px-3 py-1"
-                >
-                  <span className="text-sm font-medium text-bus-dark">{busNames}</span>
-                  {isShortestOverall && (
-                    <span className="ml-2 text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">
-                      Shortest
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
         
         {/* Route options */}
         <div className="flex flex-col space-y-2 mb-6">
@@ -94,9 +67,9 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
               <button
                 key={index}
                 onClick={() => setSelectedRouteIndex(index)}
-                className={`p-3 rounded-lg border transition-all duration-200 text-left ${
+                className={`p-4 rounded-lg border transition-all duration-300 text-left hover:shadow-md ${
                   selectedRouteIndex === index 
-                    ? 'border-bus-primary bg-bus-light bg-opacity-30 shadow'
+                    ? 'border-bus-primary bg-blue-50 shadow-md transform scale-[1.02]'
                     : 'border-gray-200 hover:border-bus-light'
                 }`}
               >
@@ -142,10 +115,10 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
 
       {/* Display the selected route */}
       <div className="space-y-6">
-        {currentRoute.routes.map((route, index) => (
-          <div key={index} className="route-card">
+        {currentRoute.routes.map((route, routeIndex) => (
+          <div key={routeIndex} className="route-card bg-white hover:shadow-lg transition-all duration-300">
             <div className="flex items-center gap-3 mb-3">
-              <div className="p-2 bg-bus-primary rounded-lg">
+              <div className="p-2 bg-gradient-to-r from-bus-primary to-bus-accent rounded-lg transform transition-transform hover:scale-110">
                 <Bus className="h-5 w-5 text-white" />
               </div>
               <div className="flex-1">
@@ -165,14 +138,14 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
               <div className="flex items-start mb-4">
                 <div className="relative mr-4">
                   <div className="absolute top-0 left-1.5 bottom-0 w-0.5 bg-gradient-to-b from-bus-primary to-bus-accent"></div>
-                  <div className="relative z-10 h-4 w-4 rounded-full bg-bus-primary flex items-center justify-center">
+                  <div className="relative z-10 h-4 w-4 rounded-full bg-gradient-to-r from-bus-primary to-bus-accent flex items-center justify-center animate-pulse-gentle">
                     <div className="h-2 w-2 rounded-full bg-white"></div>
                   </div>
                 </div>
                 <div>
                   <p className="font-medium text-gray-900">{route.from}</p>
                   <p className="text-sm text-gray-500">
-                    {index === 0 ? 'Board here' : 'Transfer and board here'}
+                    {routeIndex === 0 ? 'Board here' : 'Transfer and board here'}
                   </p>
                 </div>
               </div>
@@ -186,36 +159,45 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
                     </div>
                   </div>
                   <div className="text-sm w-full">
-                    <details className="cursor-pointer group">
-                      <summary className="flex items-center justify-between text-bus-primary font-medium hover:text-bus-accent transition-colors w-full pr-4">
-                        <span className="flex items-center">
-                          <span className="mr-1">{route.stops.length - 2} intermediate {route.stops.length - 2 === 1 ? 'stop' : 'stops'}</span>
-                        </span>
-                        <span className="text-xs group-open:rotate-180 transition-transform">▼</span>
-                      </summary>
-                      <ul className="mt-2 space-y-2 pt-2 bg-gray-50 rounded-md p-3">
-                        {route.stops.slice(1, -1).map((stop, i) => (
-                          <li key={i} className="relative flex items-center text-gray-600 pl-4 py-1 border-l-2 border-bus-light border-opacity-50">
-                            <MapPin className="h-3 w-3 text-bus-primary mr-2" />
+                    <button 
+                      onClick={() => toggleStops(routeIndex)}
+                      className="flex items-center justify-between text-bus-primary font-medium hover:text-bus-accent transition-colors w-full pr-4 focus:outline-none"
+                    >
+                      <span className="flex items-center">
+                        <span className="mr-1">{route.stops.length - 2} intermediate {route.stops.length - 2 === 1 ? 'stop' : 'stops'}</span>
+                      </span>
+                      <span className="text-xs transition-transform duration-300">
+                        {openStops[routeIndex] ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      </span>
+                    </button>
+                    
+                    {openStops[routeIndex] && (
+                      <div className="mt-2 space-y-2 pt-2 bg-blue-50 rounded-md p-3 animate-fade-in">
+                        {route.stops.slice(1, -1).map((stop, stopIndex) => (
+                          <div 
+                            key={stopIndex} 
+                            className="relative flex items-center text-gray-600 pl-4 py-1.5 border-l-2 border-bus-light border-opacity-50 hover:bg-blue-100 transition-colors duration-200 rounded-r-md"
+                          >
+                            <MapPin className="h-3.5 w-3.5 text-bus-primary mr-2 animate-pulse-gentle" />
                             <span className="text-gray-800">{stop}</span>
-                          </li>
+                          </div>
                         ))}
-                      </ul>
-                    </details>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
 
               <div className="flex items-start">
                 <div className="relative mr-4">
-                  <div className="relative z-10 h-4 w-4 rounded-full bg-bus-accent flex items-center justify-center">
+                  <div className="relative z-10 h-4 w-4 rounded-full bg-gradient-to-r from-bus-accent to-green-400 flex items-center justify-center animate-pulse-gentle">
                     <div className="h-2 w-2 rounded-full bg-white"></div>
                   </div>
                 </div>
                 <div>
                   <p className="font-medium text-gray-900">{route.to}</p>
                   <p className="text-sm text-gray-500">
-                    {index < currentRoute.routes.length - 1 
+                    {routeIndex < currentRoute.routes.length - 1 
                       ? 'Get off and transfer to next bus' 
                       : 'Arrive at destination'
                     }
@@ -228,8 +210,8 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
       </div>
 
       {!currentRoute.direct && (
-        <div className="flex justify-center mt-6">
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 max-w-lg">
+        <div className="flex justify-center mt-6 animate-fade-in">
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 max-w-lg transform transition-transform hover:scale-[1.02]">
             <h4 className="font-medium text-amber-800 mb-1 flex items-center">
               <AlertCircle className="h-4 w-4 mr-2" />
               {currentRoute.routes.length === 2 ? 'Transfer Required' : 'Multiple Transfers Required'}
