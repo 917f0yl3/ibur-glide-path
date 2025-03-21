@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp } from 'lucide-react';
+import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag } from 'lucide-react';
 import { RouteResult } from '../context/BusContext';
 
 interface RouteDisplayProps {
@@ -53,11 +53,17 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
   const currentTotalStops = routesWithStopCount[selectedRouteIndex].totalStops;
   
   return (
-    <div className="search-container bg-gradient-to-r from-blue-50 to-cyan-50 animate-fade-in">
+    <div className="search-container bg-gradient-to-r from-blue-50 to-cyan-50 animate-fade-in rounded-2xl shadow-lg border border-blue-100 p-6">
       <div className="mb-6">
         <h3 className="text-xl font-semibold text-gray-900 mb-4 bg-clip-text text-transparent bg-gradient-to-r from-bus-primary to-bus-accent">
           {routesWithStopCount.length} {routesWithStopCount.length === 1 ? 'route' : 'routes'} found from {from} to {to}
         </h3>
+        
+        {/* Fare information */}
+        <div className="flex items-center justify-center mb-6 bg-white rounded-full px-6 py-3 w-fit mx-auto shadow-sm">
+          <Tag className="h-5 w-5 text-amber-500 mr-2" />
+          <span className="font-medium text-gray-800">Fare: Rs. 50/-</span>
+        </div>
         
         {/* Route options */}
         <div className="flex flex-col space-y-2 mb-6">
@@ -116,7 +122,7 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
       {/* Display the selected route */}
       <div className="space-y-6">
         {currentRoute.routes.map((route, routeIndex) => (
-          <div key={routeIndex} className="route-card bg-white hover:shadow-lg transition-all duration-300">
+          <div key={routeIndex} className="route-card bg-white hover:shadow-lg transition-all duration-300 rounded-xl p-4">
             <div className="flex items-center gap-3 mb-3">
               <div className="p-2 bg-gradient-to-r from-bus-primary to-bus-accent rounded-lg transform transition-transform hover:scale-110">
                 <Bus className="h-5 w-5 text-white" />
@@ -137,13 +143,13 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
             <div className="pl-10">
               <div className="flex items-start mb-4">
                 <div className="relative mr-4">
-                  <div className="absolute top-0 left-1.5 bottom-0 w-0.5 bg-gradient-to-b from-bus-primary to-bus-accent"></div>
-                  <div className="relative z-10 h-4 w-4 rounded-full bg-gradient-to-r from-bus-primary to-bus-accent flex items-center justify-center animate-pulse-gentle">
+                  <div className="absolute top-0 left-1.5 bottom-0 w-0.5 bg-gradient-to-b from-green-500 to-bus-accent"></div>
+                  <div className="relative z-10 h-4 w-4 rounded-full bg-green-500 flex items-center justify-center animate-pulse-gentle">
                     <div className="h-2 w-2 rounded-full bg-white"></div>
                   </div>
                 </div>
                 <div>
-                  <p className="font-medium text-gray-900">{route.from}</p>
+                  <p className="font-medium text-green-600">{route.from}</p>
                   <p className="text-sm text-gray-500">
                     {routeIndex === 0 ? 'Board here' : 'Transfer and board here'}
                   </p>
@@ -190,12 +196,12 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
 
               <div className="flex items-start">
                 <div className="relative mr-4">
-                  <div className="relative z-10 h-4 w-4 rounded-full bg-gradient-to-r from-bus-accent to-green-400 flex items-center justify-center animate-pulse-gentle">
+                  <div className="relative z-10 h-4 w-4 rounded-full bg-red-500 flex items-center justify-center animate-pulse-gentle">
                     <div className="h-2 w-2 rounded-full bg-white"></div>
                   </div>
                 </div>
                 <div>
-                  <p className="font-medium text-gray-900">{route.to}</p>
+                  <p className="font-medium text-red-600">{route.to}</p>
                   <p className="text-sm text-gray-500">
                     {routeIndex < currentRoute.routes.length - 1 
                       ? 'Get off and transfer to next bus' 

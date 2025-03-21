@@ -24,7 +24,7 @@ const SingleBusSearch: React.FC = () => {
       setShowAllRoutes(true); // Always show all when searching
     } else {
       setFilteredRoutes(busRoutes);
-      setShowAllRoutes(false); // Reset to only showing 4 when search is cleared
+      setShowAllRoutes(false); // Reset to only showing 3 when search is cleared
     }
   }, [searchTerm, busRoutes]);
 
@@ -43,10 +43,10 @@ const SingleBusSearch: React.FC = () => {
   // Get the limited display routes
   const displayRoutes = showAllRoutes 
     ? filteredRoutes 
-    : (searchTerm ? filteredRoutes : filteredRoutes.slice(0, 4));
+    : (searchTerm ? filteredRoutes : filteredRoutes.slice(0, 3));
   
   // Check if there are more routes to show
-  const hasMoreRoutes = !showAllRoutes && filteredRoutes.length > 4 && !searchTerm;
+  const hasMoreRoutes = !showAllRoutes && filteredRoutes.length > 3 && !searchTerm;
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4">
@@ -74,7 +74,7 @@ const SingleBusSearch: React.FC = () => {
           />
         </div>
         
-        <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        <div className="mt-6 grid grid-cols-3 sm:grid-cols-3 md:grid-cols-3 gap-3">
           {displayRoutes.map((route) => (
             <button
               key={route.id}

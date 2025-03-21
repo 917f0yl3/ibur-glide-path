@@ -38,6 +38,24 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   // Extract all unique stops from all routes
   const allStops = [...new Set(busRoutes.flatMap(route => route.stops))];
 
+  // Generate random suggestions for empty fields
+  const getRandomSuggestions = (count: number) => {
+    if (allStops.length <= count) return allStops;
+    
+    const randomStops: string[] = [];
+    const usedIndices = new Set<number>();
+    
+    while (randomStops.length < count) {
+      const randomIndex = Math.floor(Math.random() * allStops.length);
+      if (!usedIndices.has(randomIndex)) {
+        usedIndices.add(randomIndex);
+        randomStops.push(allStops[randomIndex]);
+      }
+    }
+    
+    return randomStops;
+  };
+
   // Auto search if both initial values are provided
   useEffect(() => {
     if (initialFrom && initialTo && !hasSearched) {
@@ -77,7 +95,8 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       
       setFromSuggestions(suggestions);
     } else {
-      setFromSuggestions([]);
+      // Show random suggestions when field is empty
+      setFromSuggestions(getRandomSuggestions(5));
     }
   }, [from, allStops]);
 
@@ -97,7 +116,8 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       
       setToSuggestions(suggestions);
     } else {
-      setToSuggestions([]);
+      // Show random suggestions when field is empty
+      setToSuggestions(getRandomSuggestions(5));
     }
   }, [to, allStops]);
 
@@ -115,7 +135,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       // Find all possible routes
       const allRoutes = findAllRoutes(from, to);
       
-      // Filter to show only the most relevant 2 routes (if there are more)
+      // Filter to show only the top 2 routes (most relevant/shortest)
       const filteredRoutes = allRoutes.length > 2 
         ? allRoutes.slice(0, 2) // Just take the top 2 (already sorted by stops)
         : allRoutes;
@@ -151,7 +171,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4">
-      <div className="search-container bg-gradient-to-r from-cyan-50 to-blue-50 animate-fade-in">
+      <div className="search-container bg-gradient-to-r from-cyan-50 to-blue-50 animate-fade-in shadow-lg rounded-2xl p-6 border border-blue-100">
         <h2 className="text-2xl font-semibold text-bus-dark mb-6 text-center bg-clip-text text-transparent bg-gradient-to-r from-bus-primary to-bus-accent">
           Find Your Route
         </h2>
@@ -164,15 +184,20 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
             >
               From
             </label>
-            <Input
-              id="from"
-              type="text"
-              value={from}
-              onChange={e => setFrom(e.target.value)}
-              onFocus={() => setShowFromSuggestions(true)}
-              placeholder="Enter starting point"
-              className="w-full transition-all duration-300 border-gray-300 focus:border-bus-primary focus:ring-bus-primary hover:border-bus-light"
-            />
+            <div className="relative">
+              <Input
+                id="from"
+                type="text"
+                value={from}
+                onChange={e => setFrom(e.target.value)}
+                onFocus={() => setShowFromSuggestions(true)}
+                placeholder="Enter starting point"
+                className="w-full transition-all duration-300 bg-white bg-opacity-70 backdrop-blur-sm border-gray-300 focus:border-bus-primary focus:ring focus:ring-bus-primary focus:ring-opacity-50 hover:border-bus-light rounded-lg"
+              />
+              <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                <div className="h-1.5 w-1.5 rounded-full bg-bus-primary animate-ping"></div>
+              </div>
+            </div>
             {showFromSuggestions && fromSuggestions.length > 0 && (
               <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
                 {fromSuggestions.map((suggestion, index) => (
@@ -192,7 +217,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
           </div>
           
           <div className="flex justify-center items-center">
-            <ArrowRight className="h-6 w-6 text-bus-primary transform hover:scale-110 transition-transform duration-300" />
+            <ArrowRight className="h-6 w-6 text-bus-primary transform hover:scale-110 transition-transform duration-300 animate-pulse" />
           </div>
           
           <div className="relative col-span-2 group" ref={toRef}>
@@ -202,15 +227,20 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
             >
               To
             </label>
-            <Input
-              id="to"
-              type="text"
-              value={to}
-              onChange={e => setTo(e.target.value)}
-              onFocus={() => setShowToSuggestions(true)}
-              placeholder="Enter destination"
-              className="w-full transition-all duration-300 border-gray-300 focus:border-bus-primary focus:ring-bus-primary hover:border-bus-light"
-            />
+            <div className="relative">
+              <Input
+                id="to"
+                type="text"
+                value={to}
+                onChange={e => setTo(e.target.value)}
+                onFocus={() => setShowToSuggestions(true)}
+                placeholder="Enter destination"
+                className="w-full transition-all duration-300 bg-white bg-opacity-70 backdrop-blur-sm border-gray-300 focus:border-bus-primary focus:ring focus:ring-bus-primary focus:ring-opacity-50 hover:border-bus-light rounded-lg"
+              />
+              <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                <div className="h-1.5 w-1.5 rounded-full bg-bus-accent animate-ping"></div>
+              </div>
+            </div>
             {showToSuggestions && toSuggestions.length > 0 && (
               <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
                 {toSuggestions.map((suggestion, index) => (
@@ -234,7 +264,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
           <button
             onClick={handleSearch}
             disabled={!from || !to || loading}
-            className="flex items-center gap-2 bg-gradient-to-r from-bus-primary to-bus-accent text-white font-medium py-2 px-6 rounded-lg transition-all duration-300 hover:shadow-lg hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 disabled:hover:shadow-none"
+            className="flex items-center gap-2 bg-gradient-to-r from-bus-primary to-bus-accent text-white font-medium py-3 px-8 rounded-full transition-all duration-300 hover:shadow-lg hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 disabled:hover:shadow-none transform hover:-translate-y-1"
           >
             <Search className="h-5 w-5" />
             Find Route
@@ -243,7 +273,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
           <button
             onClick={handleAddToFavorites}
             disabled={!from || !to || isAlreadyFavorite}
-            className={`flex items-center gap-2 py-2 px-4 rounded-lg transition-all duration-300 hover:scale-105 ${
+            className={`flex items-center gap-2 py-3 px-6 rounded-full transition-all duration-300 hover:scale-105 transform hover:-translate-y-1 ${
               isAlreadyFavorite 
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
                 : 'bg-white border border-bus-light text-bus-primary hover:bg-bus-light hover:text-bus-dark hover:shadow-md'

@@ -1,0 +1,38 @@
+
+import React, { useEffect, useState } from 'react';
+import Navbar from '../components/Navbar';
+import FeedbackForm from '../components/FeedbackForm';
+import LoadingAnimation from '../components/LoadingAnimation';
+
+const FeedbackPage = () => {
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulate loading
+    setTimeout(() => {
+      setLoading(false);
+    }, 800);
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center animated-bg">
+        <LoadingAnimation />
+      </div>
+    );
+  }
+  
+  return (
+    <div className="min-h-screen animated-bg">
+      <Navbar />
+      
+      <main className="container mx-auto px-4 py-12">
+        <div className="animate-fade-in">
+          <FeedbackForm />
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default FeedbackPage;
