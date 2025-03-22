@@ -4,9 +4,11 @@ import Navbar from '../components/Navbar';
 import SingleBusSearch from '../components/SingleBusSearch';
 import LoadingAnimation from '../components/LoadingAnimation';
 import MobileNavbar from '../components/MobileNavbar';
+import { useIsMobile } from '../hooks/use-mobile';
 
 const SingleBusRoutePage = () => {
   const [loading, setLoading] = useState(true);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     // Simulate loading
@@ -23,7 +25,7 @@ const SingleBusRoutePage = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className="container mx-auto px-4 py-8 pb-32 mt-12">
+      <main className={`container mx-auto px-4 py-8 pb-32 ${isMobile ? 'mt-4' : 'mt-12'}`}>
         <div className="animate-fade-in">
           <SingleBusSearch />
         </div>

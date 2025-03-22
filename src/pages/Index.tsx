@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bus, Search, Route, ArrowRight, Heart, History, Star } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import MobileNavbar from '../components/MobileNavbar';
 import LoadingAnimation from '../components/LoadingAnimation';
 import { useBus } from '../context/BusContext';
 import { toast } from "../components/ui/use-toast";
@@ -71,9 +72,9 @@ const Index = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className="container mx-auto px-4 py-8">
-        <section className={`flex flex-col items-center justify-center min-h-[70vh] transition-all duration-700 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-          <div className="text-center mb-12 max-w-3xl">
+      <main className="container mx-auto px-4 py-8 pb-24 md:pb-8">
+        <section className={`flex flex-col items-center justify-center min-h-[70vh] md:min-h-[75vh] transition-all duration-700 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+          <div className="text-center mb-8 max-w-3xl">
             <div className="inline-flex items-center justify-center h-20 w-20 bg-gradient-to-r from-bus-primary to-bus-accent rounded-full mb-6 shadow-lg animate-scale-in">
               <Bus className="h-10 w-10 text-white" />
             </div>
@@ -84,7 +85,7 @@ const Index = () => {
               Find the perfect route for your journey with our intelligent bus route recommendation system.
             </p>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
               <button
                 onClick={() => navigate('/route-search')}
                 className="flex items-center justify-center gap-3 px-6 py-4 bg-white bg-opacity-70 backdrop-blur-sm rounded-xl border border-white border-opacity-40 shadow-lg hover:shadow-xl transition-all duration-300 group hover:scale-[1.02]"
@@ -117,8 +118,8 @@ const Index = () => {
           
           {/* Favorite Routes */}
           {favoriteRoutes.length > 0 && (
-            <div className={`mt-8 w-full max-w-3xl transition-all duration-700 delay-300 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-              <div className="glass-container p-6 hover:shadow-xl transition-all duration-300">
+            <div className={`mt-6 w-full max-w-3xl transition-all duration-700 delay-300 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+              <div className="glass-container p-4 md:p-6 hover:shadow-xl transition-all duration-300">
                 <div className="flex items-center mb-3">
                   <Heart className="h-5 w-5 text-bus-primary mr-2 fill-bus-light" />
                   <h2 className="text-lg font-medium text-gray-900">
@@ -145,7 +146,7 @@ const Index = () => {
           {/* Recent Searches */}
           {recentSearches.length > 0 && (
             <div className={`mt-4 w-full max-w-3xl transition-all duration-700 delay-400 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-              <div className="glass-container p-6 hover:shadow-xl transition-all duration-300">
+              <div className="glass-container p-4 md:p-6 hover:shadow-xl transition-all duration-300">
                 <div className="flex items-center mb-3">
                   <History className="h-5 w-5 text-bus-primary mr-2" />
                   <h2 className="text-lg font-medium text-gray-900">
@@ -170,7 +171,7 @@ const Index = () => {
           )}
           
           <div className={`mt-4 w-full max-w-3xl transition-all duration-700 delay-500 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-            <div className="glass-container p-6 hover:shadow-xl transition-all duration-300">
+            <div className="glass-container p-4 md:p-6 hover:shadow-xl transition-all duration-300">
               <h2 className="text-lg font-medium text-gray-900 mb-3">
                 Available Bus Routes
               </h2>
@@ -203,6 +204,8 @@ const Index = () => {
           </div>
         </section>
       </main>
+      
+      <MobileNavbar />
     </div>
   );
 };

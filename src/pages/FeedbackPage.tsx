@@ -4,9 +4,11 @@ import Navbar from '../components/Navbar';
 import FeedbackForm from '../components/FeedbackForm';
 import LoadingAnimation from '../components/LoadingAnimation';
 import MobileNavbar from '../components/MobileNavbar';
+import { useIsMobile } from '../hooks/use-mobile';
 
 const FeedbackPage = () => {
   const [loading, setLoading] = useState(true);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     // Simulate loading
@@ -27,7 +29,7 @@ const FeedbackPage = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className="container mx-auto px-4 py-12 pb-32 mt-12">
+      <main className={`container mx-auto px-4 py-8 pb-32 ${isMobile ? 'mt-4' : 'mt-12'}`}>
         <div className="animate-fade-in">
           <FeedbackForm />
         </div>

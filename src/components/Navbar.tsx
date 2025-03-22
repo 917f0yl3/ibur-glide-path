@@ -55,21 +55,69 @@ const Navbar: React.FC = () => {
   if (isMobile) return null;
 
   return (
-    <header className="fixed top-4 left-0 right-0 z-40 flex justify-center">
-      <div className="px-4 sm:px-6 lg:px-8 w-full max-w-6xl mx-auto">
-        <div className="bg-white bg-opacity-80 backdrop-blur-lg rounded-full shadow-lg">
-          <div className="flex h-16 items-center justify-between px-6">
-            <div className="flex items-center">
-              <Link to="/" className="flex items-center gap-2">
-                <div className="bg-bus-primary rounded-full p-2">
-                  <Bus className="h-6 w-6 text-white" />
-                </div>
-                <span className="font-bold text-xl text-bus-dark hidden md:block">BusConnect</span>
-              </Link>
-            </div>
+    <div className="relative z-10">
+      {/* Logo - positioned behind the menu */}
+      <div className="fixed top-16 left-0 right-0 flex justify-center items-center z-0">
+        <Link to="/" className="flex flex-col items-center">
+          <div className="bg-bus-primary rounded-full p-3">
+            <Bus className="h-8 w-8 text-white" />
+          </div>
+          <span className="font-bold text-xl text-bus-dark mt-2">BusConnect</span>
+        </Link>
+      </div>
 
-            {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center space-x-4">
+      {/* Main Navigation */}
+      <header className="fixed top-4 left-0 right-0 z-40 flex justify-center">
+        <div className="px-4 sm:px-6 lg:px-8 w-full max-w-6xl mx-auto">
+          <div className="bg-white bg-opacity-85 backdrop-blur-lg rounded-full shadow-lg hover:shadow-xl transition-all duration-300">
+            <div className="flex h-16 items-center justify-between px-6">
+              <div className="flex items-center">
+                <div className="w-24"></div> {/* Spacer for centering */}
+              </div>
+
+              {/* Desktop Navigation */}
+              <nav className="hidden md:flex items-center space-x-4">
+                {navItems.map((item) => (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
+                      isActive(item.path)
+                        ? 'bg-bus-light text-bus-dark'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    {item.icon}
+                    <span className="ml-2">{item.name}</span>
+                    {item.name === 'Dashboard' && hasUrgentNews && (
+                      <span className="ml-2 flex h-2 w-2 rounded-full bg-red-500"></span>
+                    )}
+                  </Link>
+                ))}
+              </nav>
+
+              {/* Mobile menu button */}
+              <div className="md:hidden">
+                <button
+                  onClick={() => setIsMenuOpen(!isMenuOpen)}
+                  className="inline-flex items-center justify-center rounded-md p-2 text-gray-700 hover:bg-gray-100 focus:outline-none"
+                >
+                  {isMenuOpen ? (
+                    <X className="h-6 w-6" />
+                  ) : (
+                    <Menu className="h-6 w-6" />
+                  )}
+                </button>
+              </div>
+              <div className="w-24"></div> {/* Spacer for centering */}
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Navigation Dropdown */}
+        {isMenuOpen && (
+          <div className="md:hidden glass-card mx-4 mt-1 animate-scale-in">
+            <div className="space-y-1 px-2 pb-3 pt-2">
               {navItems.map((item) => (
                 <Link
                   key={item.path}
@@ -87,50 +135,11 @@ const Navbar: React.FC = () => {
                   )}
                 </Link>
               ))}
-            </nav>
-
-            {/* Mobile menu button */}
-            <div className="md:hidden">
-              <button
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="inline-flex items-center justify-center rounded-md p-2 text-gray-700 hover:bg-gray-100 focus:outline-none"
-              >
-                {isMenuOpen ? (
-                  <X className="h-6 w-6" />
-                ) : (
-                  <Menu className="h-6 w-6" />
-                )}
-              </button>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Mobile Navigation Dropdown */}
-      {isMenuOpen && (
-        <div className="md:hidden glass-card mx-4 mt-1 animate-scale-in">
-          <div className="space-y-1 px-2 pb-3 pt-2">
-            {navItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
-                  isActive(item.path)
-                    ? 'bg-bus-light text-bus-dark'
-                    : 'text-gray-700 hover:bg-gray-100'
-                }`}
-              >
-                {item.icon}
-                <span className="ml-2">{item.name}</span>
-                {item.name === 'Dashboard' && hasUrgentNews && (
-                  <span className="ml-2 flex h-2 w-2 rounded-full bg-red-500"></span>
-                )}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-    </header>
+        )}
+      </header>
+    </div>
   );
 };
 
