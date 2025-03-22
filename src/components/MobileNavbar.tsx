@@ -2,7 +2,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useIsMobile } from '../hooks/use-mobile';
-import { Home, Search, Clock, Bell } from 'lucide-react';
+import { Home, Search, Map, Bell } from 'lucide-react';
 
 const MobileNavbar = () => {
   const location = useLocation();
@@ -26,9 +26,9 @@ const MobileNavbar = () => {
       icon: <Search className="h-5 w-5" />
     },
     { 
-      name: 'Routes', 
+      name: 'Find', 
       path: '/single-bus', 
-      icon: <Clock className="h-5 w-5" />
+      icon: <Map className="h-5 w-5" />
     },
     { 
       name: 'Updates', 
@@ -47,7 +47,7 @@ const MobileNavbar = () => {
             className="flex flex-col items-center justify-center relative"
           >
             {isActive(item.path) && (
-              <div className="absolute -top-10 w-14 h-14 bg-[#E9764D] rounded-full flex items-center justify-center">
+              <div className="absolute -top-7 w-12 h-12 bg-[#E9764D] rounded-full flex items-center justify-center">
                 {item.icon}
               </div>
             )}
@@ -64,6 +64,9 @@ const MobileNavbar = () => {
                 </div>
               )}
             </div>
+            {isActive(item.path) && (
+              <span className="text-xs text-white mt-1">{item.name}</span>
+            )}
           </Link>
         ))}
       </div>
