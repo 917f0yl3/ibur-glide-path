@@ -1,300 +1,74 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, ArrowRight, Heart, Star } from 'lucide-react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { useBus } from '../context/BusContext';
-import RouteDisplay from './RouteDisplay';
-import LoadingAnimation from './LoadingAnimation';
-import { toast } from "../components/ui/use-toast";
-import { Input } from "./ui/input";
 
 interface RouteSearchProps {
   initialFrom?: string;
   initialTo?: string;
 }
 
-const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo = '' }) => {
-  const { 
-    busRoutes, 
-    findAllRoutes,
-    loading, 
-    setLoading,
-    addFavoriteRoute,
-    favoriteRoutes,
-    addRecentSearch
-  } = useBus();
-  
+const RouteSearch = ({ initialFrom = '', initialTo = '' }: RouteSearchProps) => {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
-  const [fromSuggestions, setFromSuggestions] = useState<string[]>([]);
-  const [toSuggestions, setToSuggestions] = useState<string[]>([]);
-  const [showFromSuggestions, setShowFromSuggestions] = useState(false);
-  const [showToSuggestions, setShowToSuggestions] = useState(false);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [hasSearched, setHasSearched] = useState(false);
-  const fromRef = useRef<HTMLDivElement>(null);
-  const toRef = useRef<HTMLDivElement>(null);
-  const resultRef = useRef<HTMLDivElement>(null);
+  const [loading, setLoading] = useState(false);
+  const { addRecentSearch } = useBus();
+  const navigate = useNavigate();
 
-  // Extract all unique stops from all routes
-  const allStops = [...new Set(busRoutes.flatMap(route => route.stops))];
-
-  // Generate exactly 5 random suggestions
-  const getRandomSuggestions = () => {
-    if (allStops.length <= 5) return allStops;
-    
-    const randomStops: string[] = [];
-    const usedIndices = new Set<number>();
-    
-    while (randomStops.length < 5) {
-      const randomIndex = Math.floor(Math.random() * allStops.length);
-      if (!usedIndices.has(randomIndex)) {
-        usedIndices.add(randomIndex);
-        randomStops.push(allStops[randomIndex]);
-      }
-    }
-    
-    return randomStops;
-  };
-
-  // Auto search if both initial values are provided
-  useEffect(() => {
-    if (initialFrom && initialTo && !hasSearched) {
-      handleSearch();
-    }
-  }, [initialFrom, initialTo, hasSearched]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (fromRef.current && !fromRef.current.contains(event.target as Node)) {
-        setShowFromSuggestions(false);
-      }
-      if (toRef.current && !toRef.current.contains(event.target as Node)) {
-        setShowToSuggestions(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  // Handle from suggestions with dependency array to prevent infinite loop
-  useEffect(() => {
-    if (from) {
-      const normalizedFrom = from.toLowerCase();
-      const suggestions = allStops.filter(stop => {
-        const stopLower = stop.toLowerCase();
-        // Handle dash variations (e.g., "G-9" matches "G9" and vice versa)
-        const stopNoDash = stopLower.replace(/-/g, '');
-        const inputNoDash = normalizedFrom.replace(/-/g, '');
-        
-        return stopLower.includes(normalizedFrom) || 
-               stopNoDash.includes(inputNoDash);
-      }).slice(0, 5); // Limit to exactly 5 suggestions
-      
-      setFromSuggestions(suggestions);
-    } else {
-      // Show exactly 5 random suggestions when field is empty
-      const randomSuggestions = getRandomSuggestions();
-      setFromSuggestions(randomSuggestions);
-    }
-  }, [from, busRoutes]); // Only depend on from and busRoutes, not allStops
-
-  // Handle to suggestions with proper dependency array
-  useEffect(() => {
-    if (to) {
-      const normalizedTo = to.toLowerCase();
-      const suggestions = allStops.filter(stop => {
-        const stopLower = stop.toLowerCase();
-        // Handle dash variations (e.g., "G-9" matches "G9" and vice versa)
-        const stopNoDash = stopLower.replace(/-/g, '');
-        const inputNoDash = normalizedTo.replace(/-/g, '');
-        
-        return stopLower.includes(normalizedTo) || 
-               stopNoDash.includes(inputNoDash);
-      }).slice(0, 5); // Limit to exactly 5 suggestions
-      
-      setToSuggestions(suggestions);
-    } else {
-      // Show exactly 5 random suggestions when field is empty
-      const randomSuggestions = getRandomSuggestions();
-      setToSuggestions(randomSuggestions);
-    }
-  }, [to, busRoutes]); // Only depend on to and busRoutes, not allStops
-
-  const handleSearch = () => {
-    if (!from || !to) return;
-    
+  const handleSearch = async () => {
     setLoading(true);
-    setHasSearched(true);
-    
-    // Add to recent searches
-    addRecentSearch(from, to);
-    
-    // Simulate network delay
-    setTimeout(() => {
-      // Find all possible routes
-      const allRoutes = findAllRoutes(from, to);
-      
-      // Filter to show only the top 2 routes (most relevant/shortest)
-      const filteredRoutes = allRoutes.length > 2 
-        ? allRoutes.slice(0, 2) // Just take the top 2 (already sorted by stops)
-        : allRoutes;
-      
-      if (filteredRoutes.length > 0) {
-        setSearchResults(filteredRoutes);
-      } else {
-        setSearchResults([{ noRoute: true }]);
-      }
-      
+    try {
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      addRecentSearch(from, to);
+      navigate(`/route-search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    } finally {
       setLoading(false);
-      
-      // Scroll to result
-      setTimeout(() => {
-        resultRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    }, 1000);
-  };
-  
-  const handleAddToFavorites = () => {
-    if (from && to) {
-      addFavoriteRoute(from, to);
-      toast({
-        title: "Route added to favorites",
-        description: `${from} to ${to} has been saved to your favorites`,
-      });
     }
   };
-  
-  const isAlreadyFavorite = favoriteRoutes.some(
-    route => route.from === from && route.to === to
-  );
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4">
-      <div className="search-container bg-gradient-to-r from-cyan-50 to-blue-50 animate-fade-in shadow-lg rounded-2xl p-6 border border-blue-100">
-        <h2 className="text-2xl font-semibold text-bus-dark mb-6 text-center bg-clip-text text-transparent bg-gradient-to-r from-bus-primary to-bus-accent">
-          Find Your Route
-        </h2>
-        
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
-          <div className="relative col-span-2 group" ref={fromRef}>
-            <label 
-              htmlFor="from" 
-              className="block text-sm font-medium text-gray-700 mb-1 transition-all duration-300 group-hover:text-bus-primary"
-            >
-              From
-            </label>
-            <div className="relative">
-              <Input
-                id="from"
-                type="text"
-                value={from}
-                onChange={e => setFrom(e.target.value)}
-                onFocus={() => setShowFromSuggestions(true)}
-                placeholder="Enter starting point"
-                className="w-full transition-all duration-300 bg-white bg-opacity-70 backdrop-blur-sm border-gray-300 focus:border-bus-primary focus:ring focus:ring-bus-primary focus:ring-opacity-50 hover:border-bus-light rounded-lg"
-              />
-              <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                <div className="h-1.5 w-1.5 rounded-full bg-bus-primary animate-ping"></div>
-              </div>
-            </div>
-            {showFromSuggestions && fromSuggestions.length > 0 && (
-              <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
-                {fromSuggestions.map((suggestion, index) => (
-                  <div 
-                    key={index}
-                    className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm transition-colors duration-200"
-                    onClick={() => {
-                      setFrom(suggestion);
-                      setShowFromSuggestions(false);
-                    }}
-                  >
-                    {suggestion}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          
-          <div className="flex justify-center items-center">
-            <ArrowRight className="h-6 w-6 text-bus-primary transform hover:scale-110 transition-transform duration-300 animate-pulse" />
-          </div>
-          
-          <div className="relative col-span-2 group" ref={toRef}>
-            <label 
-              htmlFor="to" 
-              className="block text-sm font-medium text-gray-700 mb-1 transition-all duration-300 group-hover:text-bus-primary"
-            >
-              To
-            </label>
-            <div className="relative">
-              <Input
-                id="to"
-                type="text"
-                value={to}
-                onChange={e => setTo(e.target.value)}
-                onFocus={() => setShowToSuggestions(true)}
-                placeholder="Enter destination"
-                className="w-full transition-all duration-300 bg-white bg-opacity-70 backdrop-blur-sm border-gray-300 focus:border-bus-primary focus:ring focus:ring-bus-primary focus:ring-opacity-50 hover:border-bus-light rounded-lg"
-              />
-              <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                <div className="h-1.5 w-1.5 rounded-full bg-bus-accent animate-ping"></div>
-              </div>
-            </div>
-            {showToSuggestions && toSuggestions.length > 0 && (
-              <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
-                {toSuggestions.map((suggestion, index) => (
-                  <div 
-                    key={index}
-                    className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm transition-colors duration-200"
-                    onClick={() => {
-                      setTo(suggestion);
-                      setShowToSuggestions(false);
-                    }}
-                  >
-                    {suggestion}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+    <div className="search-container">
+      <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">Find Your Route</h2>
+      
+      <div className="mb-8">
+        <div className="mb-4">
+          <label htmlFor="from" className="block text-gray-700 mb-2 font-medium">From</label>
+          <input
+            id="from"
+            type="text"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            className="w-full p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-bus-primary focus:border-transparent transition-all"
+            placeholder="Enter starting location"
+          />
         </div>
         
-        <div className="mt-6 flex justify-center gap-3">
-          <button
-            onClick={handleSearch}
-            disabled={!from || !to || loading}
-            className="flex items-center gap-2 bg-gradient-to-r from-bus-primary to-bus-accent text-white font-medium py-3 px-8 rounded-full transition-all duration-300 hover:shadow-lg hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 disabled:hover:shadow-none transform hover:-translate-y-1"
-          >
-            <Search className="h-5 w-5" />
-            Find Route
-          </button>
-          
-          <button
-            onClick={handleAddToFavorites}
-            disabled={!from || !to || isAlreadyFavorite}
-            className={`flex items-center gap-2 py-3 px-6 rounded-full transition-all duration-300 hover:scale-105 transform hover:-translate-y-1 ${
-              isAlreadyFavorite 
-                ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
-                : 'bg-white border border-bus-light text-bus-primary hover:bg-bus-light hover:text-bus-dark hover:shadow-md'
-            }`}
-          >
-            <Heart className={`h-5 w-5 transition-all duration-300 ${isAlreadyFavorite ? 'fill-bus-light text-bus-light' : ''}`} />
-            {isAlreadyFavorite ? 'Favorited' : 'Favorite'}
-          </button>
+        <div className="mb-6">
+          <label htmlFor="to" className="block text-gray-700 mb-2 font-medium">To</label>
+          <input
+            id="to"
+            type="text"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            className="w-full p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-bus-primary focus:border-transparent transition-all"
+            placeholder="Enter destination"
+          />
         </div>
-      </div>
-
-      <div className="relative">
-        {loading && <LoadingAnimation />}
+        
+        <button
+          onClick={handleSearch}
+          disabled={loading || !from || !to}
+          className="w-full py-3 px-4 bg-bus-primary text-white rounded-lg flex items-center justify-center hover:bg-bus-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <span className="inline-flex items-center">
+            {loading ? 'Searching...' : 'Find Route'} {!loading && <ArrowRight className="ml-2 h-4 w-4" />}
+          </span>
+        </button>
       </div>
       
-      {hasSearched && !loading && searchResults.length > 0 && (
-        <div className="mt-8 animate-fade-in" ref={resultRef}>
-          <RouteDisplay results={searchResults} from={from} to={to} />
-        </div>
-      )}
+      {/* Results Display Section (Can be expanded in the future) */}
     </div>
   );
 };

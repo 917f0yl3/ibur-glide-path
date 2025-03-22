@@ -47,10 +47,11 @@ const MobileNavbar = () => {
             className="flex flex-col items-center justify-center relative"
           >
             {isActive(item.path) && (
-              <div className="absolute -top-3 w-10 h-10 bg-bus-primary rounded-full flex items-center justify-center">
+              <div className="absolute -top-2 w-10 h-10 bg-bus-primary rounded-full flex items-center justify-center">
                 <div className="text-white">
                   {item.icon}
                 </div>
+                <span className="text-[10px] text-white font-medium absolute -bottom-4">{item.name}</span>
               </div>
             )}
             <div 

@@ -1,128 +1,98 @@
-
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, BusFront, Plus, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useState } from 'react';
+import { Search } from 'lucide-react';
 import { useBus } from '../context/BusContext';
-import BusRouteTree from './BusRouteTree';
-import LoadingAnimation from './LoadingAnimation';
-import { Input } from './ui/input';
 
-const SingleBusSearch: React.FC = () => {
-  const { busRoutes, loading, setLoading } = useBus();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filteredRoutes, setFilteredRoutes] = useState(busRoutes);
-  const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
-  const [showAllRoutes, setShowAllRoutes] = useState(false);
-  const routeDetailRef = useRef<HTMLDivElement>(null);
+interface SingleBusSearchProps {
+  onSearch?: (busNumber: string) => void;
+}
 
-  useEffect(() => {
-    if (searchTerm) {
-      const filtered = busRoutes.filter(route => 
-        route.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        route.stops.some(stop => stop.toLowerCase().includes(searchTerm.toLowerCase()))
-      );
-      setFilteredRoutes(filtered);
-      setShowAllRoutes(true); // Always show all when searching
-    } else {
-      setFilteredRoutes(busRoutes);
-      setShowAllRoutes(false); // Reset to only showing 3 when search is cleared
-    }
-  }, [searchTerm, busRoutes]);
+const SingleBusSearch = () => {
+  const [busNumber, setBusNumber] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { busRoutes } = useBus();
 
-  const handleRouteSelect = (routeId: string) => {
+  const popularRoutes = ['27', '44', '120', '300', '747'];
+
+  const handleSearch = async (route?: string) => {
     setLoading(true);
-    setSelectedRoute(routeId);
-    
-    // Simulate loading delay
-    setTimeout(() => {
+    try {
+      // Simulate search delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // If a specific route is passed, use it. Otherwise, use the busNumber state.
+      const searchTerm = route || busNumber;
+
+      // You can perform your search logic here using the searchTerm
+      console.log('Searching for bus route:', searchTerm);
+      
+      // Example: Find the route in busRoutes
+      const foundRoute = busRoutes.find(busRoute => 
+        busRoute.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+
+      if (foundRoute) {
+        console.log('Route found:', foundRoute);
+        // Handle the found route (e.g., display details, navigate, etc.)
+      } else {
+        console.log('Route not found.');
+        // Handle the case where the route is not found (e.g., display a message)
+      }
+    } finally {
       setLoading(false);
-      // Scroll to top of page after selection
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 800);
+    }
   };
 
-  // Get the limited display routes - show exactly 3
-  const displayRoutes = showAllRoutes 
-    ? filteredRoutes 
-    : (searchTerm ? filteredRoutes : filteredRoutes.slice(0, 3));
-  
-  // Check if there are more routes to show
-  const hasMoreRoutes = !showAllRoutes && filteredRoutes.length > 3 && !searchTerm;
-
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 pb-24">
-      {selectedRoute && !loading && (
-        <div className="mb-8 animate-fade-in" ref={routeDetailRef}>
-          <BusRouteTree routeId={selectedRoute} />
-        </div>
-      )}
-
-      <div className="search-container bg-gradient-to-r from-blue-50 to-sky-50 animate-fade-in">
-        <h2 className="text-2xl font-semibold text-bus-dark mb-6 text-center bg-clip-text text-transparent bg-gradient-to-r from-bus-primary to-bus-accent">
-          Explore Bus Routes
-        </h2>
-        
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-            <Search className="h-5 w-5 text-gray-400" />
-          </div>
-          <Input
+    <div className="search-container">
+      <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">Bus Route Finder</h2>
+      
+      <div className="mb-6">
+        <label htmlFor="busRoute" className="block text-gray-700 mb-2 font-medium">Bus Number/Route</label>
+        <div className="flex space-x-2">
+          <input
+            id="busRoute"
             type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by bus number or stop name..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border-gray-300 focus:border-bus-primary focus:ring-bus-primary hover:border-bus-light transition-all duration-300"
+            value={busNumber}
+            onChange={(e) => setBusNumber(e.target.value)}
+            className="flex-1 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-bus-primary focus:border-transparent transition-all"
+            placeholder="Enter bus number or name"
           />
+          <button
+            onClick={handleSearch}
+            disabled={loading || !busNumber.trim()}
+            className="bg-bus-primary text-white rounded-lg px-4 flex items-center justify-center hover:bg-bus-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+          >
+            <span className="inline-flex items-center">
+              {loading ? 'Searching...' : 'Find'} {!loading && <Search className="ml-2 h-4 w-4" />}
+            </span>
+          </button>
         </div>
-        
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          {displayRoutes.slice(0, 3).map((route) => (
+      </div>
+      
+      <div className="mb-4">
+        <h3 className="text-lg font-medium text-gray-800 mb-3">Popular Bus Routes</h3>
+        <div className="flex flex-wrap gap-2">
+          {popularRoutes.map(route => (
             <button
-              key={route.id}
-              onClick={() => handleRouteSelect(route.id)}
-              className={`p-3 rounded-lg transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center ${
-                selectedRoute === route.id
-                  ? 'bg-gradient-to-r from-bus-primary to-bus-accent text-white shadow-md'
-                  : 'bg-white hover:bg-blue-50 text-gray-800 border border-gray-200 hover:shadow-md'
-              } w-24 h-24`}
+              key={route}
+              onClick={() => {
+                setBusNumber(route);
+                handleSearch(route);
+              }}
+              className="px-3 py-1.5 bg-white rounded-lg text-sm font-medium text-bus-primary border border-bus-light hover:shadow-md transition-all flex items-center hover:scale-105"
             >
-              <BusFront className={`h-6 w-6 ${selectedRoute === route.id ? 'text-white' : 'text-bus-primary'} mb-1`} />
-              <span className={`text-sm font-medium ${selectedRoute === route.id ? 'text-white' : ''}`}>{route.name}</span>
+              <span className="inline-flex items-center">{route}</span>
             </button>
           ))}
-          
-          {hasMoreRoutes && (
-            <button
-              onClick={() => setShowAllRoutes(true)}
-              className="p-3 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex flex-col items-center justify-center hover:shadow-md w-24 h-24"
-            >
-              <Plus className="h-6 w-6 mb-1" />
-              <span className="text-sm font-medium">Show All</span>
-            </button>
-          )}
         </div>
-          
-        {showAllRoutes && filteredRoutes.length > 3 && !searchTerm && (
-          <div className="mt-4 text-center">
-            <button
-              onClick={() => setShowAllRoutes(false)}
-              className="px-4 py-2 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex items-center justify-center hover:shadow-md mx-auto"
-            >
-              <ChevronUp className="h-5 w-5 mr-1" />
-              <span className="text-sm font-medium">Show Less</span>
-            </button>
-          </div>
-        )}
-        
-        {filteredRoutes.length === 0 && (
-          <div className="text-center py-8 text-gray-500 animate-fade-in">
-            No routes found matching "{searchTerm}"
-          </div>
-        )}
       </div>
-
-      <div className="relative">
-        {loading && <LoadingAnimation />}
-      </div>
+      
+      {/* Results Display Section */}
+      {loading && (
+        <div className="text-center">
+          <p>Loading bus routes...</p>
+        </div>
+      )}
     </div>
   );
 };
