@@ -5,10 +5,12 @@ import Navbar from '../components/Navbar';
 import RouteSearch from '../components/RouteSearch';
 import LoadingAnimation from '../components/LoadingAnimation';
 import MobileNavbar from '../components/MobileNavbar';
+import { useIsMobile } from '../hooks/use-mobile';
 
 const RouteSearchPage = () => {
   const [loading, setLoading] = useState(true);
   const location = useLocation();
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     // Simulate loading
@@ -34,7 +36,7 @@ const RouteSearchPage = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className="container mx-auto px-4 py-8 pb-32 mt-12">
+      <main className={`container mx-auto px-4 py-8 pb-32 ${isMobile ? 'mt-2' : 'mt-12'}`}>
         <div className="animate-fade-in">
           <RouteSearch initialFrom={fromParam || ''} initialTo={toParam || ''} />
         </div>

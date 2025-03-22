@@ -39,7 +39,7 @@ const MobileNavbar = () => {
 
   return (
     <div className="fixed bottom-8 left-0 right-0 md:hidden z-50 flex justify-center">
-      <div className="bg-white px-6 py-3 rounded-full shadow-lg flex items-center justify-between w-[85%] max-w-sm">
+      <div className="bg-white px-6 py-2 rounded-full shadow-lg flex items-center justify-between w-[85%] max-w-sm">
         {navItems.map((item, index) => (
           <Link
             key={item.path}
@@ -47,8 +47,10 @@ const MobileNavbar = () => {
             className="flex flex-col items-center justify-center relative"
           >
             {isActive(item.path) && (
-              <div className="absolute -top-4 w-10 h-10 bg-bus-primary rounded-full flex items-center justify-center">
-                {item.icon}
+              <div className="absolute -top-3 w-10 h-10 bg-bus-primary rounded-full flex items-center justify-center">
+                <div className="text-white">
+                  {item.icon}
+                </div>
               </div>
             )}
             <div 
@@ -64,9 +66,6 @@ const MobileNavbar = () => {
                 </div>
               )}
             </div>
-            {isActive(item.path) && (
-              <span className="text-xs text-bus-primary mt-1">{item.name}</span>
-            )}
           </Link>
         ))}
       </div>

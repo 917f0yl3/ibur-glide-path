@@ -25,7 +25,7 @@ const SingleBusRoutePage = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className={`container mx-auto px-4 py-8 pb-32 ${isMobile ? 'mt-4' : 'mt-12'}`}>
+      <main className={`container mx-auto px-4 py-8 pb-32 ${isMobile ? 'mt-2' : 'mt-12'}`}>
         <div className="animate-fade-in">
           <SingleBusSearch />
         </div>

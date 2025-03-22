@@ -74,7 +74,7 @@ const Index = () => {
       
       <main className="container mx-auto px-4 py-8 pb-24 md:pb-8">
         <section className={`flex flex-col items-center justify-center min-h-[70vh] md:min-h-[75vh] transition-all duration-700 ${animationComplete ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-          <div className="text-center mb-8 max-w-3xl">
+          <div className="text-center mb-8 max-w-3xl mt-20 md:mt-0">
             <div className="inline-flex items-center justify-center h-20 w-20 bg-gradient-to-r from-bus-primary to-bus-accent rounded-full mb-6 shadow-lg animate-scale-in">
               <Bus className="h-10 w-10 text-white" />
             </div>
