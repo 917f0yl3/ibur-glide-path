@@ -5,7 +5,6 @@ import { useBus } from '../context/BusContext';
 import BusRouteTree from './BusRouteTree';
 import LoadingAnimation from './LoadingAnimation';
 import { Input } from './ui/input';
-import MobileNavbar from './MobileNavbar';
 
 const SingleBusSearch: React.FC = () => {
   const { busRoutes, loading, setLoading } = useBus();
@@ -75,8 +74,8 @@ const SingleBusSearch: React.FC = () => {
           />
         </div>
         
-        <div className="mt-6 grid grid-cols-3 sm:grid-cols-3 md:grid-cols-3 gap-3">
-          {displayRoutes.map((route) => (
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {displayRoutes.slice(0, 3).map((route) => (
             <button
               key={route.id}
               onClick={() => handleRouteSelect(route.id)}
@@ -84,7 +83,7 @@ const SingleBusSearch: React.FC = () => {
                 selectedRoute === route.id
                   ? 'bg-gradient-to-r from-bus-primary to-bus-accent text-white shadow-md'
                   : 'bg-white hover:bg-blue-50 text-gray-800 border border-gray-200 hover:shadow-md'
-              }`}
+              } w-24 h-24`}
             >
               <BusFront className={`h-6 w-6 ${selectedRoute === route.id ? 'text-white' : 'text-bus-primary'} mb-1`} />
               <span className={`text-sm font-medium ${selectedRoute === route.id ? 'text-white' : ''}`}>{route.name}</span>
@@ -94,36 +93,36 @@ const SingleBusSearch: React.FC = () => {
           {hasMoreRoutes && (
             <button
               onClick={() => setShowAllRoutes(true)}
-              className="p-3 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex flex-col items-center justify-center hover:shadow-md"
+              className="p-3 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex flex-col items-center justify-center hover:shadow-md w-24 h-24"
             >
               <Plus className="h-6 w-6 mb-1" />
               <span className="text-sm font-medium">Show All</span>
             </button>
           )}
+        </div>
           
-          {showAllRoutes && !searchTerm && (
+        {showAllRoutes && filteredRoutes.length > 3 && !searchTerm && (
+          <div className="mt-4 text-center">
             <button
               onClick={() => setShowAllRoutes(false)}
-              className="p-3 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex flex-col items-center justify-center hover:shadow-md col-span-full"
+              className="px-4 py-2 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex items-center justify-center hover:shadow-md mx-auto"
             >
-              <ChevronUp className="h-5 w-5" />
+              <ChevronUp className="h-5 w-5 mr-1" />
               <span className="text-sm font-medium">Show Less</span>
             </button>
-          )}
-          
-          {filteredRoutes.length === 0 && (
-            <div className="col-span-full text-center py-8 text-gray-500 animate-fade-in">
-              No routes found matching "{searchTerm}"
-            </div>
-          )}
-        </div>
+          </div>
+        )}
+        
+        {filteredRoutes.length === 0 && (
+          <div className="text-center py-8 text-gray-500 animate-fade-in">
+            No routes found matching "{searchTerm}"
+          </div>
+        )}
       </div>
 
       <div className="relative">
         {loading && <LoadingAnimation />}
       </div>
-      
-      <MobileNavbar />
     </div>
   );
 };

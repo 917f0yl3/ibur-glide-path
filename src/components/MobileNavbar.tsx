@@ -2,7 +2,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useIsMobile } from '../hooks/use-mobile';
-import { Home, Search, Route, Heart, MessageSquare } from 'lucide-react';
+import { Home, Search, Clock, Bell } from 'lucide-react';
 
 const MobileNavbar = () => {
   const location = useLocation();
@@ -21,54 +21,49 @@ const MobileNavbar = () => {
       icon: <Home className="h-5 w-5" />
     },
     { 
-      name: 'Route Search', 
+      name: 'Search', 
       path: '/route-search', 
       icon: <Search className="h-5 w-5" />
     },
     { 
-      name: 'Bus Routes', 
+      name: 'Routes', 
       path: '/single-bus', 
-      icon: <Route className="h-5 w-5" />
+      icon: <Clock className="h-5 w-5" />
     },
     { 
-      name: 'Favorites', 
-      path: '/dashboard', 
-      icon: <Heart className="h-5 w-5" />
-    },
-    { 
-      name: 'Feedback', 
+      name: 'Updates', 
       path: '/feedback', 
-      icon: <MessageSquare className="h-5 w-5" />
+      icon: <Bell className="h-5 w-5" />
     }
   ];
 
   return (
-    <div className="fixed bottom-4 left-0 right-0 md:hidden z-50 flex justify-center">
-      <div className="bg-white px-4 py-2 rounded-full shadow-lg flex items-center space-x-1 border border-gray-100">
-        {navItems.map((item) => (
+    <div className="fixed bottom-8 left-0 right-0 md:hidden z-50 flex justify-center">
+      <div className="bg-[#222222] px-6 py-3 rounded-full shadow-xl flex items-center justify-between w-[85%] max-w-sm">
+        {navItems.map((item, index) => (
           <Link
             key={item.path}
             to={item.path}
-            className="flex flex-col items-center justify-center px-3 py-1 relative"
+            className="flex flex-col items-center justify-center relative"
           >
+            {isActive(item.path) && (
+              <div className="absolute -top-10 w-14 h-14 bg-[#E9764D] rounded-full flex items-center justify-center">
+                {item.icon}
+              </div>
+            )}
             <div 
               className={`
-                w-12 h-12 flex items-center justify-center rounded-full 
-                ${isActive(item.path) 
-                  ? 'bg-bus-light text-bus-primary' 
-                  : 'text-gray-500 hover:text-bus-primary'
-                }
+                w-10 h-10 flex items-center justify-center rounded-full
+                ${!isActive(item.path) && 'opacity-70'}
                 transition-all duration-300
               `}
             >
-              {item.icon}
-              {isActive(item.path) && (
-                <div className="absolute -top-1 w-10 h-1 bg-bus-primary rounded-full animate-pulse"></div>
+              {!isActive(item.path) && (
+                <div className="text-[#888888]">
+                  {item.icon}
+                </div>
               )}
             </div>
-            <span className={`text-xs font-medium mt-1 ${isActive(item.path) ? 'text-bus-primary' : 'text-gray-500'}`}>
-              {item.name}
-            </span>
           </Link>
         ))}
       </div>

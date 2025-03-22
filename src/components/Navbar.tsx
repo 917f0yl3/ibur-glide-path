@@ -3,12 +3,14 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Bus, Search, Map, LayoutDashboard, User, Menu, X } from 'lucide-react';
 import { useBus } from '../context/BusContext';
+import { useIsMobile } from '../hooks/use-mobile';
 
 const Navbar: React.FC = () => {
   const location = useLocation();
   const { newsUpdates } = useBus();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [hasUrgentNews, setHasUrgentNews] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     setHasUrgentNews(newsUpdates.some(update => update.isUrgent));
@@ -50,57 +52,61 @@ const Navbar: React.FC = () => {
     }
   ];
 
+  if (isMobile) return null;
+
   return (
-    <header className="sticky top-0 z-40 w-full bg-white bg-opacity-70 backdrop-blur-lg border-b border-gray-100">
-      <div className="px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          <div className="flex items-center">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="bg-bus-primary rounded-full p-2">
-                <Bus className="h-6 w-6 text-white" />
-              </div>
-              <span className="font-bold text-xl text-bus-dark hidden md:block">BusConnect</span>
-            </Link>
-          </div>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center space-x-4">
-            {navItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
-                  isActive(item.path)
-                    ? 'bg-bus-light text-bus-dark'
-                    : 'text-gray-700 hover:bg-gray-100'
-                }`}
-              >
-                {item.icon}
-                <span className="ml-2">{item.name}</span>
-                {item.name === 'Dashboard' && hasUrgentNews && (
-                  <span className="ml-2 flex h-2 w-2 rounded-full bg-red-500"></span>
-                )}
+    <header className="fixed top-4 left-0 right-0 z-40 flex justify-center">
+      <div className="px-4 sm:px-6 lg:px-8 w-full max-w-6xl mx-auto">
+        <div className="bg-white bg-opacity-80 backdrop-blur-lg rounded-full shadow-lg">
+          <div className="flex h-16 items-center justify-between px-6">
+            <div className="flex items-center">
+              <Link to="/" className="flex items-center gap-2">
+                <div className="bg-bus-primary rounded-full p-2">
+                  <Bus className="h-6 w-6 text-white" />
+                </div>
+                <span className="font-bold text-xl text-bus-dark hidden md:block">BusConnect</span>
               </Link>
-            ))}
-          </nav>
+            </div>
 
-          {/* Mobile menu button */}
-          <div className="md:hidden">
-            <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="inline-flex items-center justify-center rounded-md p-2 text-gray-700 hover:bg-gray-100 focus:outline-none"
-            >
-              {isMenuOpen ? (
-                <X className="h-6 w-6" />
-              ) : (
-                <Menu className="h-6 w-6" />
-              )}
-            </button>
+            {/* Desktop Navigation */}
+            <nav className="hidden md:flex items-center space-x-4">
+              {navItems.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
+                    isActive(item.path)
+                      ? 'bg-bus-light text-bus-dark'
+                      : 'text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  {item.icon}
+                  <span className="ml-2">{item.name}</span>
+                  {item.name === 'Dashboard' && hasUrgentNews && (
+                    <span className="ml-2 flex h-2 w-2 rounded-full bg-red-500"></span>
+                  )}
+                </Link>
+              ))}
+            </nav>
+
+            {/* Mobile menu button */}
+            <div className="md:hidden">
+              <button
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                className="inline-flex items-center justify-center rounded-md p-2 text-gray-700 hover:bg-gray-100 focus:outline-none"
+              >
+                {isMenuOpen ? (
+                  <X className="h-6 w-6" />
+                ) : (
+                  <Menu className="h-6 w-6" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile Navigation Dropdown */}
       {isMenuOpen && (
         <div className="md:hidden glass-card mx-4 mt-1 animate-scale-in">
           <div className="space-y-1 px-2 pb-3 pt-2">

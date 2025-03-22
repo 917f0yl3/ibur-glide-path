@@ -43,6 +43,9 @@
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    --mobile-navbar-bg: 0 0% 13%;
+    --mobile-navbar-active: 16 83% 61%;
   }
 
   .dark {
@@ -82,6 +85,9 @@
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    --mobile-navbar-bg: 0 0% 13%;
+    --mobile-navbar-active: 16 83% 61%;
   }
 }
 
@@ -128,6 +134,26 @@
   .route-card {
     @apply glass-card p-6 transition-all duration-300 hover:shadow-xl;
   }
+  
+  .mobile-navbar {
+    @apply fixed bottom-8 left-0 right-0 flex justify-center z-50;
+  }
+
+  .mobile-navbar-container {
+    @apply bg-[#222222] rounded-full py-3 px-6 flex items-center justify-between shadow-xl;
+  }
+
+  .mobile-tab {
+    @apply relative flex flex-col items-center;
+  }
+
+  .mobile-tab-active {
+    @apply absolute -top-8 w-14 h-14 rounded-full bg-[#E9764D] flex items-center justify-center;
+  }
+
+  .mobile-tab-inactive {
+    @apply text-[#888888] w-10 h-10 flex items-center justify-center;
+  }
 }
 
 /* Custom scroll bars */
@@ -166,5 +192,39 @@
   }
   100% {
     background-position: 0% 50%;
+  }
+}
+
+/* Mobile navbar wave animation */
+.mobile-wave {
+  position: absolute;
+  top: -15px;
+  width: 50px;
+  height: 10px;
+  background: #E9764D;
+  border-radius: 100% 100% 0 0;
+}
+
+.mobile-icon-active {
+  color: white;
+  transform: translateY(-2px);
+  transition: all 0.3s ease;
+}
+
+/* Mobile responsiveness improvements */
+@media (max-width: 640px) {
+  .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  
+  .glass-container {
+    padding: 1.5rem;
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+  }
+  
+  body {
+    font-size: 0.925rem;
   }
 }
