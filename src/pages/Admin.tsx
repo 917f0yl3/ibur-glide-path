@@ -5,8 +5,9 @@ import AdminLogin from '../components/AdminLogin';
 import AdminDashboard from '../components/AdminDashboard';
 import ThemeEditor from '../components/ThemeEditor';
 import LoadingAnimation from '../components/LoadingAnimation';
+import PagePreview from '../components/PagePreview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { DatabaseZap, Palette, Sliders, Info } from 'lucide-react';
+import { DatabaseZap, Palette, Sliders, Info, Layout } from 'lucide-react';
 import { useTheme } from '../hooks/use-theme';
 import MobileNavbar from '../components/MobileNavbar';
 
@@ -14,6 +15,7 @@ const Admin = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [selectedPage, setSelectedPage] = useState('home');
   const { isVersion2 } = useTheme();
 
   useEffect(() => {
@@ -54,7 +56,7 @@ const Admin = () => {
               className="w-full"
             >
               <div className={`glass-container p-4 mb-6 ${isVersion2 ? 'glass-modern' : ''}`}>
-                <TabsList className="grid grid-cols-3 gap-2">
+                <TabsList className="grid grid-cols-4 gap-2">
                   <TabsTrigger 
                     value="dashboard" 
                     className="flex items-center justify-center gap-1.5 py-2.5"
@@ -62,6 +64,14 @@ const Admin = () => {
                     <DatabaseZap className="h-4 w-4" />
                     <span className="hidden sm:inline">Manage Data</span>
                     <span className="sm:hidden">Data</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="pages" 
+                    className="flex items-center justify-center gap-1.5 py-2.5"
+                  >
+                    <Layout className="h-4 w-4" />
+                    <span className="hidden sm:inline">Page Editor</span>
+                    <span className="sm:hidden">Pages</span>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="theme" 
@@ -86,6 +96,35 @@ const Admin = () => {
                 <AdminDashboard onLogout={handleLogout} />
               </TabsContent>
               
+              <TabsContent value="pages">
+                <div className="glass-container p-6">
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-semibold mb-4 flex items-center">
+                      <Layout className="h-5 w-5 text-bus-primary mr-2" />
+                      Page Editor
+                    </h2>
+                    
+                    <div className="flex flex-wrap gap-2 mb-6">
+                      {['home', 'routes', 'single-bus', 'dashboard', 'feedback'].map((page) => (
+                        <button
+                          key={page}
+                          onClick={() => setSelectedPage(page)}
+                          className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                            selectedPage === page
+                              ? 'bg-bus-primary text-white'
+                              : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+                          }`}
+                        >
+                          {page.charAt(0).toUpperCase() + page.slice(1).replace('-', ' ')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <PagePreview pageName={selectedPage.charAt(0).toUpperCase() + selectedPage.slice(1).replace('-', ' ')} />
+                </div>
+              </TabsContent>
+              
               <TabsContent value="theme">
                 <ThemeEditor />
               </TabsContent>
@@ -106,6 +145,7 @@ const Admin = () => {
                         <li><strong>Dashboard:</strong> Track favorite routes and recent searches</li>
                         <li><strong>Admin Panel:</strong> Manage bus routes and announcements</li>
                         <li><strong>Theme Editor:</strong> Customize app appearance</li>
+                        <li><strong>Page Editor:</strong> Live edit page layouts and styling</li>
                         <li><strong>Version Toggle:</strong> Switch between classic and 2.0 designs</li>
                       </ul>
                     </div>

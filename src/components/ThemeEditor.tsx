@@ -9,6 +9,7 @@ import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { toast } from './ui/use-toast';
 import { useTheme } from '../hooks/use-theme';
+import CustomColorPicker from './CustomColorPicker';
 
 interface ThemeOption {
   id: string;
@@ -252,36 +253,18 @@ const ThemeEditor: React.FC = () => {
                   <div className="mt-3 space-y-3 animate-fade-in">
                     <div>
                       <label className="block text-sm text-gray-700 mb-1">Primary Color</label>
-                      <div className="flex items-center">
-                        <input 
-                          type="color" 
-                          value={primaryColor} 
-                          onChange={(e) => setPrimaryColor(e.target.value)}
-                          className="h-9 w-9 rounded-md border border-gray-300 mr-2 cursor-pointer"
-                        />
-                        <Input 
-                          value={primaryColor} 
-                          onChange={(e) => setPrimaryColor(e.target.value)}
-                          className="flex-1"
-                        />
-                      </div>
+                      <CustomColorPicker 
+                        color={primaryColor} 
+                        onChange={setPrimaryColor}
+                      />
                     </div>
                     
                     <div>
                       <label className="block text-sm text-gray-700 mb-1">Accent Color</label>
-                      <div className="flex items-center">
-                        <input 
-                          type="color" 
-                          value={accentColor} 
-                          onChange={(e) => setAccentColor(e.target.value)}
-                          className="h-9 w-9 rounded-md border border-gray-300 mr-2 cursor-pointer"
-                        />
-                        <Input 
-                          value={accentColor} 
-                          onChange={(e) => setAccentColor(e.target.value)}
-                          className="flex-1"
-                        />
-                      </div>
+                      <CustomColorPicker 
+                        color={accentColor} 
+                        onChange={setAccentColor}
+                      />
                     </div>
                     
                     <div>
