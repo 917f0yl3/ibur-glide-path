@@ -154,6 +154,42 @@
   .mobile-tab-inactive {
     @apply text-[#888888] w-10 h-10 flex items-center justify-center;
   }
+  
+  /* Version 2.0 specific styles */
+  .glass-modern {
+    @apply bg-white/60 backdrop-blur-lg border border-white/30 shadow-xl;
+  }
+  
+  .text-gradient-primary {
+    @apply bg-gradient-to-r from-bus-primary via-bus-accent to-bus-primary bg-clip-text text-transparent;
+  }
+  
+  .version-2 .animated-bg {
+    background: radial-gradient(circle at 10% 20%, rgba(216, 241, 254, 0.46) 0%, rgba(233, 249, 254, 0.46) 90.1%);
+    background-size: 400% 400%;
+    animation: gradient-pulse 15s ease infinite;
+  }
+  
+  .btn-modern {
+    @apply relative overflow-hidden rounded-lg border border-white/30 bg-white/50 px-5 py-2 font-semibold text-bus-primary shadow-md backdrop-blur-sm transition-all hover:shadow-lg hover:bg-white/70 active:scale-95;
+  }
+  
+  .btn-modern::before {
+    content: '';
+    @apply absolute inset-0 bg-gradient-to-r from-bus-primary/10 to-bus-accent/10 opacity-0 transition-opacity;
+  }
+  
+  .btn-modern:hover::before {
+    @apply opacity-100;
+  }
+  
+  .card-modern {
+    @apply rounded-xl border border-white/20 bg-white/40 backdrop-blur-md shadow-sm hover:shadow-md transition-all;
+  }
+  
+  .input-modern {
+    @apply rounded-lg border border-white/30 bg-white/50 px-4 py-2 backdrop-blur-sm;
+  }
 }
 
 /* Custom scroll bars */
@@ -192,6 +228,35 @@
   }
   100% {
     background-position: 0% 50%;
+  }
+}
+
+@keyframes gradient-pulse {
+  0% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 100%;
+  }
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
+/* Version 2.0 specific animations */
+.version-2 .animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(0px);
   }
 }
 
