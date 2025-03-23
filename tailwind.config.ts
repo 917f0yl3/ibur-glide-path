@@ -119,6 +119,18 @@ export default {
 				},
 				'shimmer': {
 					'100%': { transform: 'translateX(100%)' }
+				},
+				'bounce-gentle': {
+					'0%, 100%': { transform: 'translateY(0)' },
+					'50%': { transform: 'translateY(-5px)' }
+				},
+				'pulse-text': {
+					'0%, 100%': { opacity: '1' },
+					'50%': { opacity: '0.9', filter: 'brightness(1.05)' }
+				},
+				'bus-wiggle': {
+					'0%, 100%': { transform: 'rotate(-3deg)' },
+					'50%': { transform: 'rotate(3deg)' }
 				}
 			},
 			animation: {
@@ -131,7 +143,11 @@ export default {
 				'slide-in-left': 'slide-in-left 0.4s ease-out',
 				'pulse-gentle': 'pulse-gentle 2s ease-in-out infinite',
 				'float': 'float 6s ease-in-out infinite',
-				'shimmer': 'shimmer 2s infinite'
+				'shimmer': 'shimmer 2s infinite',
+				'bounce-gentle': 'bounce-gentle 3s ease-in-out infinite',
+				'pulse-text': 'pulse-text 3s ease-in-out infinite',
+				'bus-wiggle': 'bus-wiggle 2s ease-in-out infinite',
+				'spin-slow': 'spin 6s linear infinite'
 			},
 			backdropFilter: {
 				'none': 'none',

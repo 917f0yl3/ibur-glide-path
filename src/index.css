@@ -214,6 +214,77 @@
   .version-2 ::placeholder {
     @apply text-white/50;
   }
+  
+  /* Fix for 2.0 text colors */
+  .version-2 .text-gray-700,
+  .version-2 .text-gray-800,
+  .version-2 .text-gray-900,
+  .version-2 .text-gray-600,
+  .version-2 .text-gray-500 {
+    @apply text-white/90;
+  }
+  
+  .version-2 .text-muted-foreground {
+    @apply text-white/70;
+  }
+  
+  /* Enhanced animations */
+  .animate-bounce-gentle {
+    animation: bounce-gentle 3s ease-in-out infinite;
+  }
+  
+  .animate-pulse-gentle {
+    animation: pulse-gentle 3s ease-in-out infinite;
+  }
+  
+  .animate-pulse-text {
+    animation: pulse-text 3s ease-in-out infinite;
+  }
+  
+  .animate-fade-in-slow {
+    animation: fade-in-slow 1.5s ease-out;
+  }
+  
+  .animate-spin-slow {
+    animation: spin 6s linear infinite;
+  }
+  
+  .animate-float-delayed {
+    animation: float 6s ease-in-out infinite 0.5s;
+  }
+  
+  .animate-bus-wiggle {
+    animation: bus-wiggle 2s ease-in-out infinite;
+  }
+  
+  /* Admin theme editor specific classes */
+  .theme-editor-section {
+    @apply bg-white rounded-lg p-4 shadow-sm border border-gray-100 mb-4 transition-all hover:shadow-md;
+  }
+  
+  .theme-editor-title {
+    @apply text-lg font-medium mb-3 flex items-center;
+  }
+  
+  .theme-color-picker {
+    @apply flex flex-wrap gap-2 mb-4;
+  }
+  
+  .theme-color-option {
+    @apply w-8 h-8 rounded-full border border-gray-200 cursor-pointer transition-transform hover:scale-110;
+  }
+  
+  .theme-option-selected {
+    @apply ring-2 ring-bus-primary ring-offset-2;
+  }
+  
+  .theme-preview {
+    @apply mt-4 border rounded-lg p-4 transition-all;
+  }
+  
+  .animation-preview {
+    @apply flex justify-center items-center h-24 border rounded-lg mb-4;
+  }
 }
 
 /* Custom scroll bars */
@@ -295,6 +366,64 @@
   }
   100% {
     transform: translateY(0px);
+  }
+}
+
+/* Enhanced Animations */
+@keyframes bounce-gentle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes pulse-gentle {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes pulse-text {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.9;
+    filter: brightness(1.05);
+  }
+}
+
+@keyframes fade-in-slow {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bus-wiggle {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
   }
 }
 
