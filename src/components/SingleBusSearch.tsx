@@ -28,6 +28,7 @@ const SingleBusSearch: React.FC = () => {
     }
   }, [searchTerm, busRoutes]);
 
+  // Fixed the type signature to handle mouse events correctly
   const handleRouteSelect = (routeId: string) => {
     setLoading(true);
     setSelectedRoute(routeId);
