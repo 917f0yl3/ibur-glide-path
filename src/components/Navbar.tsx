@@ -56,23 +56,19 @@ const Navbar: React.FC = () => {
 
   return (
     <div className="relative z-10">
-      {/* Logo - positioned behind the menu */}
-      <div className="fixed top-16 left-0 right-0 flex justify-center items-center z-0">
-        <Link to="/" className="flex flex-col items-center">
-          <div className="bg-bus-primary rounded-full p-3">
-            <Bus className="h-8 w-8 text-white" />
-          </div>
-          <span className="font-bold text-xl text-bus-dark mt-2">BusConnect</span>
-        </Link>
-      </div>
-
       {/* Main Navigation */}
       <header className="fixed top-4 left-0 right-0 z-40 flex justify-center">
         <div className="px-4 sm:px-6 lg:px-8 w-full max-w-6xl mx-auto">
           <div className="bg-white bg-opacity-85 backdrop-blur-lg rounded-full shadow-lg hover:shadow-xl transition-all duration-300">
             <div className="flex h-16 items-center justify-between px-6">
+              {/* Logo inside navbar */}
               <div className="flex items-center">
-                <div className="w-24"></div> {/* Spacer for centering */}
+                <Link to="/" className="flex items-center">
+                  <div className="bg-bus-primary rounded-full p-2">
+                    <Bus className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="font-bold text-lg text-bus-dark ml-2">BusConnect</span>
+                </Link>
               </div>
 
               {/* Desktop Navigation */}
@@ -109,7 +105,6 @@ const Navbar: React.FC = () => {
                   )}
                 </button>
               </div>
-              <div className="w-24"></div> {/* Spacer for centering */}
             </div>
           </div>
         </div>

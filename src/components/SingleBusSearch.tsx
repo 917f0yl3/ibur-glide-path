@@ -50,7 +50,7 @@ const SingleBusSearch: React.FC = () => {
   const hasMoreRoutes = !showAllRoutes && filteredRoutes.length > 3 && !searchTerm;
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 pb-24">
+    <div className="w-full max-w-4xl mx-auto px-4 pb-24 mt-20">
       {selectedRoute && !loading && (
         <div className="mb-8 animate-fade-in" ref={routeDetailRef}>
           <BusRouteTree routeId={selectedRoute} />
@@ -71,22 +71,24 @@ const SingleBusSearch: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by bus number or stop name..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border-gray-300 focus:border-bus-primary focus:ring-bus-primary hover:border-bus-light transition-all duration-300"
+            className="w-full pl-10 pr-4 py-2 rounded-lg border-gray-300 focus:ring-2 focus:ring-bus-primary focus:border-transparent hover:border-bus-light transition-all duration-300 shadow-sm"
           />
         </div>
         
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <div className="mt-6 flex flex-wrap justify-center gap-4">
           {displayRoutes.slice(0, 3).map((route) => (
             <button
               key={route.id}
               onClick={() => handleRouteSelect(route.id)}
-              className={`p-3 rounded-lg transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center ${
+              className={`p-4 rounded-xl transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center ${
                 selectedRoute === route.id
-                  ? 'bg-gradient-to-r from-bus-primary to-bus-accent text-white shadow-md'
-                  : 'bg-white hover:bg-blue-50 text-gray-800 border border-gray-200 hover:shadow-md'
-              } w-24 h-24`}
+                  ? 'bg-gradient-to-r from-bus-primary to-bus-accent text-white shadow-lg'
+                  : 'bg-white hover:bg-blue-50 text-gray-800 border border-gray-200 hover:shadow-lg'
+              } w-28 h-28 group`}
             >
-              <BusFront className={`h-6 w-6 ${selectedRoute === route.id ? 'text-white' : 'text-bus-primary'} mb-1`} />
+              <div className={`p-2 rounded-full ${selectedRoute === route.id ? 'bg-white/20' : 'bg-bus-light/20'} mb-2 group-hover:scale-110 transition-transform duration-300`}>
+                <BusFront className={`h-6 w-6 ${selectedRoute === route.id ? 'text-white' : 'text-bus-primary'}`} />
+              </div>
               <span className={`text-sm font-medium ${selectedRoute === route.id ? 'text-white' : ''}`}>{route.name}</span>
             </button>
           ))}
@@ -94,19 +96,21 @@ const SingleBusSearch: React.FC = () => {
           {hasMoreRoutes && (
             <button
               onClick={() => setShowAllRoutes(true)}
-              className="p-3 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex flex-col items-center justify-center hover:shadow-md w-24 h-24"
+              className="p-4 rounded-xl transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex flex-col items-center justify-center hover:shadow-lg w-28 h-28 group"
             >
-              <Plus className="h-6 w-6 mb-1" />
+              <div className="p-2 rounded-full bg-white mb-2 group-hover:scale-110 transition-transform duration-300">
+                <Plus className="h-6 w-6 text-bus-primary" />
+              </div>
               <span className="text-sm font-medium">Show All</span>
             </button>
           )}
         </div>
           
         {showAllRoutes && filteredRoutes.length > 3 && !searchTerm && (
-          <div className="mt-4 text-center">
+          <div className="mt-6 text-center">
             <button
               onClick={() => setShowAllRoutes(false)}
-              className="px-4 py-2 rounded-lg transition-all duration-300 bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100 flex items-center justify-center hover:shadow-md mx-auto"
+              className="px-5 py-2.5 rounded-full transition-all duration-300 bg-white hover:bg-blue-50 text-bus-primary border border-blue-100 flex items-center justify-center hover:shadow-md mx-auto"
             >
               <ChevronUp className="h-5 w-5 mr-1" />
               <span className="text-sm font-medium">Show Less</span>
