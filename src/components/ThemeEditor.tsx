@@ -1,8 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { 
   Palette, Check, PenTool, GalleryHorizontal, 
-  Loader, Typography, Component, RefreshCw, 
+  Loader, Type, Component, RefreshCw, 
   Save, X, ChevronDown, ChevronUp, 
   Eye, EyeOff, Sparkles, Bus, Star, PanelLeft 
 } from 'lucide-react';
@@ -27,7 +26,6 @@ interface AnimationOption {
 const ThemeEditor: React.FC = () => {
   const { isVersion2, toggleVersion } = useTheme();
   
-  // Theme editor state
   const [activeSection, setActiveSection] = useState<string | null>("colors");
   const [primaryColor, setPrimaryColor] = useState("#0EA5E9");
   const [accentColor, setAccentColor] = useState("#0284C7");
@@ -40,7 +38,6 @@ const ThemeEditor: React.FC = () => {
   const [customCSS, setCustomCSS] = useState("");
   const [previewChanges, setPreviewChanges] = useState(false);
   
-  // Color palette options
   const colorPalettes: ThemeOption[] = [
     { id: "default", name: "Default Blue", value: "#0EA5E9" },
     { id: "purple", name: "Modern Purple", value: "#8B5CF6" },
@@ -52,7 +49,6 @@ const ThemeEditor: React.FC = () => {
     { id: "emerald", name: "Emerald", value: "#10B981" },
   ];
   
-  // Font options
   const fontOptions: ThemeOption[] = [
     { id: "sans", name: "Sans-serif", value: "sans-serif" },
     { id: "serif", name: "Serif", value: "serif" },
@@ -63,7 +59,6 @@ const ThemeEditor: React.FC = () => {
     { id: "playfair", name: "Playfair Display", value: "'Playfair Display', serif" },
   ];
   
-  // Border radius options
   const radiusOptions: ThemeOption[] = [
     { id: "none", name: "None", value: "0" },
     { id: "sm", name: "Small", value: "0.25rem" },
@@ -74,7 +69,6 @@ const ThemeEditor: React.FC = () => {
     { id: "full", name: "Full", value: "9999px" },
   ];
   
-  // Shadow options
   const shadowOptions: ThemeOption[] = [
     { id: "none", name: "None", value: "shadow-none" },
     { id: "sm", name: "Small", value: "shadow-sm" },
@@ -85,7 +79,6 @@ const ThemeEditor: React.FC = () => {
     { id: "inner", name: "Inner", value: "shadow-inner" },
   ];
   
-  // Animation options
   const animationOptions: AnimationOption[] = [
     { 
       id: "fade-in", 
@@ -143,20 +136,15 @@ const ThemeEditor: React.FC = () => {
     },
   ];
   
-  // Handle section toggle
   const toggleSection = (section: string) => {
     setActiveSection(activeSection === section ? null : section);
   };
   
-  // Apply theme changes
   const handleApplyChanges = () => {
-    // This is a simplified version - in a real app you would save these changes to a database
     try {
-      // Simulate applying changes
       document.documentElement.style.setProperty('--primary', primaryColor);
       document.documentElement.style.setProperty('--accent', accentColor);
       
-      // Apply custom CSS (this is just for demo, in a real app you'd have proper safeguards)
       if (customCSS.trim()) {
         const styleId = 'custom-theme-css';
         let styleTag = document.getElementById(styleId) as HTMLStyleElement;
@@ -183,7 +171,6 @@ const ThemeEditor: React.FC = () => {
     }
   };
   
-  // Reset theme changes
   const handleResetChanges = () => {
     setPrimaryColor("#0EA5E9");
     setAccentColor("#0284C7");
@@ -243,10 +230,8 @@ const ThemeEditor: React.FC = () => {
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-12 gap-0">
-          {/* Left sidebar with editor controls */}
           <div className="md:col-span-5 p-6 border-r border-gray-100">
             <div className="space-y-4">
-              {/* Colors Section */}
               <div className="theme-editor-section">
                 <button 
                   onClick={() => toggleSection('colors')}
@@ -324,14 +309,13 @@ const ThemeEditor: React.FC = () => {
                 )}
               </div>
               
-              {/* Typography Section */}
               <div className="theme-editor-section">
                 <button 
                   onClick={() => toggleSection('typography')}
                   className="w-full flex justify-between items-center"
                 >
                   <span className="theme-editor-title">
-                    <Typography className="h-4 w-4 text-bus-primary mr-2" />
+                    <Type className="h-4 w-4 text-bus-primary mr-2" />
                     Typography
                   </span>
                   {activeSection === 'typography' ? (
@@ -376,7 +360,6 @@ const ThemeEditor: React.FC = () => {
                 )}
               </div>
               
-              {/* Shapes & Styles */}
               <div className="theme-editor-section">
                 <button 
                   onClick={() => toggleSection('shapes')}
@@ -424,7 +407,6 @@ const ThemeEditor: React.FC = () => {
                 )}
               </div>
               
-              {/* Animations Section */}
               <div className="theme-editor-section">
                 <button 
                   onClick={() => toggleSection('animations')}
@@ -464,7 +446,6 @@ const ThemeEditor: React.FC = () => {
                 )}
               </div>
               
-              {/* Advanced Section */}
               <div className="theme-editor-section">
                 <button 
                   onClick={() => toggleSection('advanced')}
@@ -519,7 +500,6 @@ const ThemeEditor: React.FC = () => {
             </div>
           </div>
           
-          {/* Right side with preview */}
           <div className="md:col-span-7 p-6">
             {previewChanges ? (
               <div className="theme-preview animate-fade-in">
