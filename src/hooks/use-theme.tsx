@@ -16,11 +16,13 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     setIsVersion2(newValue);
     localStorage.setItem('busconnect-v2', JSON.stringify(newValue));
     
-    // Add a body class to trigger global styles
+    // Add more comprehensive body class control for v2 styling
     if (newValue) {
       document.body.classList.add('version-2');
+      document.documentElement.style.setProperty('--transition-speed', '0.4s');
     } else {
       document.body.classList.remove('version-2');
+      document.documentElement.style.setProperty('--transition-speed', '0.2s');
     }
   };
 
@@ -33,8 +35,10 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
       
       if (preferVersion2) {
         document.body.classList.add('version-2');
+        document.documentElement.style.setProperty('--transition-speed', '0.4s');
       } else {
         document.body.classList.remove('version-2');
+        document.documentElement.style.setProperty('--transition-speed', '0.2s');
       }
     }
   }, []);

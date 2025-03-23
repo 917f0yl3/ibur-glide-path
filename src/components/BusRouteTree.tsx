@@ -1,7 +1,8 @@
 
 import React from 'react';
-import { Bus, Map, CreditCard } from 'lucide-react';
+import { Bus, Map, CreditCard, ArrowRight, Clock } from 'lucide-react';
 import { useBus } from '../context/BusContext';
+import { useTheme } from '../hooks/use-theme';
 
 interface BusRouteTreeProps {
   routeId: string;
@@ -9,6 +10,7 @@ interface BusRouteTreeProps {
 
 const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
   const { busRoutes } = useBus();
+  const { isVersion2 } = useTheme();
   
   const route = busRoutes.find(r => r.id === routeId);
   
@@ -17,26 +19,30 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
   }
 
   return (
-    <div className="search-container bg-opacity-60">
+    <div className={`search-container ${isVersion2 ? 'bg-gradient-to-br from-black/40 to-black/60 border-white/10 shadow-2xl' : 'bg-opacity-60'}`}>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-bus-primary rounded-lg">
+          <div className={`p-2 ${isVersion2 ? 'bg-gradient-to-r from-bus-primary to-bus-accent' : 'bg-bus-primary'} rounded-lg ${isVersion2 ? 'shadow-lg' : ''}`}>
             <Bus className="h-5 w-5 text-white" />
           </div>
           <div>
-            <h3 className="text-xl font-semibold text-gray-900">{route.name}</h3>
-            <p className="text-sm text-gray-600">{route.stops.length} stops</p>
+            <h3 className={`text-xl font-semibold ${isVersion2 ? 'text-white' : 'text-gray-900'}`}>{route.name}</h3>
+            <p className={`text-sm ${isVersion2 ? 'text-white/70' : 'text-gray-600'}`}>{route.stops.length} stops</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <span className={`px-3 py-1 rounded-full text-sm font-medium ${
             route.isActive 
-              ? 'bg-green-100 text-green-800' 
-              : 'bg-red-100 text-red-800'
+              ? isVersion2 ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-green-100 text-green-800'
+              : isVersion2 ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-red-100 text-red-800'
           }`}>
             {route.isActive ? 'Active' : 'Inactive'}
           </span>
-          <span className="px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800 flex items-center">
+          <span className={`px-3 py-1 rounded-full text-sm font-medium flex items-center ${
+            isVersion2 
+              ? 'bg-white/10 text-white/90 border border-white/20' 
+              : 'bg-gray-100 text-gray-800'
+          }`}>
             <CreditCard className="h-4 w-4 mr-1" />
             Fare: Rs. 50/-
           </span>
@@ -44,12 +50,25 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
       </div>
       
       <div className="mt-4 flex justify-center mb-6">
-        <div className="bg-white bg-opacity-60 rounded-lg p-4 flex items-center gap-3 shadow-sm">
-          <Map className="h-5 w-5 text-bus-primary" />
-          <span className="text-sm font-medium text-gray-800">
-            <span className="bg-green-100 text-green-800 px-2 py-1 rounded mr-1">FROM</span> 
-            {route.stops[0]} → 
-            <span className="bg-red-100 text-red-800 px-2 py-1 rounded ml-1">TO</span> 
+        <div className={`${
+          isVersion2 
+            ? 'bg-white/5 backdrop-blur-lg border border-white/10' 
+            : 'bg-white bg-opacity-60'
+          } rounded-lg p-4 flex items-center gap-3 shadow-sm`}>
+          <Map className={`h-5 w-5 ${isVersion2 ? 'text-bus-accent' : 'text-bus-primary'}`} />
+          <span className={`text-sm font-medium ${isVersion2 ? 'text-white' : 'text-gray-800'}`}>
+            <span className={`${
+              isVersion2 
+                ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
+                : 'bg-green-100 text-green-800'
+              } px-2 py-1 rounded mr-1`}>FROM</span> 
+            {route.stops[0]} 
+            <ArrowRight className={`h-4 w-4 mx-2 inline ${isVersion2 ? 'text-white/50' : ''}`}/> 
+            <span className={`${
+              isVersion2 
+                ? 'bg-red-500/20 text-red-400 border border-red-500/30' 
+                : 'bg-red-100 text-red-800'
+              } px-2 py-1 rounded ml-1`}>TO</span> 
             {route.stops[route.stops.length - 1]}
           </span>
         </div>
@@ -61,30 +80,48 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
             <div className="flex">
               <div className="relative mr-4">
                 {index < route.stops.length - 1 && (
-                  <div className="absolute top-3 left-1.5 bottom-0 w-0.5 bg-bus-light"></div>
+                  <div className={`absolute top-3 left-1.5 bottom-0 w-0.5 ${
+                    isVersion2 
+                      ? 'bg-gradient-to-b from-bus-primary via-bus-light to-bus-accent' 
+                      : 'bg-bus-light'
+                  }`}></div>
                 )}
                 <div className={`relative z-10 h-3 w-3 rounded-full border-2 ${
-                  index === 0 ? 'bg-bus-primary border-bus-primary' :
-                  index === route.stops.length - 1 ? 'bg-bus-accent border-bus-accent' :
-                  'bg-white border-bus-light'
+                  index === 0 
+                    ? isVersion2 ? 'bg-green-400 border-green-400 animate-pulse' : 'bg-bus-primary border-bus-primary' 
+                    : index === route.stops.length - 1 
+                      ? isVersion2 ? 'bg-red-400 border-red-400 animate-pulse' : 'bg-bus-accent border-bus-accent' 
+                      : isVersion2 ? 'bg-white/20 border-white/40' : 'bg-white border-bus-light'
                 }`}></div>
               </div>
               <div>
                 <p className={`font-medium ${
                   index === 0 
-                    ? 'text-green-800 bg-green-100 px-2 py-1 rounded inline-block' : 
-                  index === route.stops.length - 1 
-                    ? 'text-red-800 bg-red-100 px-2 py-1 rounded inline-block' 
-                    : 'text-gray-700'
+                    ? isVersion2 
+                      ? 'text-green-400 bg-green-500/20 border border-green-500/30 px-2 py-1 rounded inline-block' 
+                      : 'text-green-800 bg-green-100 px-2 py-1 rounded inline-block'
+                    : index === route.stops.length - 1 
+                      ? isVersion2 
+                        ? 'text-red-400 bg-red-500/20 border border-red-500/30 px-2 py-1 rounded inline-block'
+                        : 'text-red-800 bg-red-100 px-2 py-1 rounded inline-block'
+                      : isVersion2 ? 'text-white/90' : 'text-gray-700'
                 }`}>
                   {stop}
                   {index === 0 && <span className="ml-2 text-xs font-bold">FROM</span>}
                   {index === route.stops.length - 1 && <span className="ml-2 text-xs font-bold">TO</span>}
                 </p>
-                <p className="text-sm text-gray-500 mt-1">
-                  {index === 0 ? 'Starting Point' : 
-                   index === route.stops.length - 1 ? 'Final Destination' : 
-                   `Stop #${index}`}
+                <p className={`text-sm ${isVersion2 ? 'text-white/60' : 'text-gray-500'} mt-1 flex items-center`}>
+                  {index === 0 
+                    ? <>
+                        <Clock className={`h-3.5 w-3.5 mr-1 ${isVersion2 ? 'text-white/40' : ''}`} />
+                        Starting Point
+                      </> 
+                    : index === route.stops.length - 1 
+                      ? <>
+                          <Clock className={`h-3.5 w-3.5 mr-1 ${isVersion2 ? 'text-white/40' : ''}`} />
+                          Final Destination
+                        </> 
+                      : `Stop #${index}`}
                 </p>
               </div>
             </div>

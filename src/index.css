@@ -46,6 +46,8 @@
 
     --mobile-navbar-bg: 0 0% 13%;
     --mobile-navbar-active: 16 83% 61%;
+    
+    --transition-speed: 0.2s;
   }
 
   .dark {
@@ -99,6 +101,7 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
+    transition: background-color var(--transition-speed) ease-in-out;
   }
 }
 
@@ -157,21 +160,38 @@
   
   /* Version 2.0 specific styles */
   .glass-modern {
-    @apply bg-white/60 backdrop-blur-lg border border-white/30 shadow-xl;
+    @apply backdrop-blur-xl bg-gradient-to-br from-black/40 to-black/60 border border-white/10 shadow-xl;
   }
   
   .text-gradient-primary {
-    @apply bg-gradient-to-r from-bus-primary via-bus-accent to-bus-primary bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-bus-primary via-bus-accent to-bus-light bg-clip-text text-transparent;
+  }
+  
+  .version-2 {
+    @apply duration-500 transition-colors;
+  }
+  
+  .version-2 body, .version-2 html {
+    @apply bg-gradient-to-br from-gray-900 to-black text-white;
+    background-attachment: fixed;
   }
   
   .version-2 .animated-bg {
-    background: radial-gradient(circle at 10% 20%, rgba(216, 241, 254, 0.46) 0%, rgba(233, 249, 254, 0.46) 90.1%);
+    background: radial-gradient(circle at 10% 20%, rgba(0, 0, 0, 0.8) 0%, rgba(20, 20, 30, 0.8) 90.1%);
     background-size: 400% 400%;
     animation: gradient-pulse 15s ease infinite;
   }
   
+  .version-2 .search-container {
+    @apply glass-modern border-white/10 shadow-2xl;
+  }
+  
+  .version-2 .route-card {
+    @apply glass-modern border-white/10;
+  }
+  
   .btn-modern {
-    @apply relative overflow-hidden rounded-lg border border-white/30 bg-white/50 px-5 py-2 font-semibold text-bus-primary shadow-md backdrop-blur-sm transition-all hover:shadow-lg hover:bg-white/70 active:scale-95;
+    @apply relative overflow-hidden rounded-lg border border-white/30 bg-white/10 px-5 py-2 font-semibold text-white shadow-md backdrop-blur-sm transition-all hover:shadow-lg hover:bg-white/20 active:scale-95;
   }
   
   .btn-modern::before {
@@ -184,11 +204,15 @@
   }
   
   .card-modern {
-    @apply rounded-xl border border-white/20 bg-white/40 backdrop-blur-md shadow-sm hover:shadow-md transition-all;
+    @apply rounded-xl border border-white/10 bg-white/5 backdrop-blur-xl shadow-lg hover:shadow-xl transition-all;
   }
   
   .input-modern {
-    @apply rounded-lg border border-white/30 bg-white/50 px-4 py-2 backdrop-blur-sm;
+    @apply rounded-xl border border-white/20 bg-white/10 px-4 py-2 backdrop-blur-xl text-white;
+  }
+  
+  .version-2 ::placeholder {
+    @apply text-white/50;
   }
 }
 
@@ -210,6 +234,20 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(14, 165, 233, 0.7);
+}
+
+/* Version 2.0 scrollbars */
+.version-2 ::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.version-2 ::-webkit-scrollbar-thumb {
+  background: rgba(14, 165, 233, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.version-2 ::-webkit-scrollbar-thumb:hover {
+  background: rgba(14, 165, 233, 0.5);
 }
 
 /* Animated background */
@@ -276,6 +314,21 @@
   transition: all 0.3s ease;
 }
 
+/* Futuristic Version 2.0 specific animations */
+.version-2 .glow {
+  box-shadow: 0 0 15px rgba(14, 165, 233, 0.5);
+  animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    box-shadow: 0 0 10px rgba(14, 165, 233, 0.2);
+  }
+  to {
+    box-shadow: 0 0 20px rgba(14, 165, 233, 0.8);
+  }
+}
+
 /* Mobile responsiveness improvements */
 @media (max-width: 640px) {
   .container {
@@ -291,5 +344,9 @@
   
   body {
     font-size: 0.925rem;
+  }
+  
+  .version-2 .search-container {
+    padding: 1.25rem;
   }
 }
