@@ -5,6 +5,7 @@ import SingleBusSearch from '../components/SingleBusSearch';
 import LoadingAnimation from '../components/LoadingAnimation';
 import MobileNavbar from '../components/MobileNavbar';
 import { useIsMobile } from '../hooks/use-mobile';
+import { Bus } from 'lucide-react';
 
 const SingleBusRoutePage = () => {
   const [loading, setLoading] = useState(true);
@@ -25,7 +26,15 @@ const SingleBusRoutePage = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className={`container mx-auto px-4 py-8 pb-32 ${isMobile ? 'mt-2' : 'mt-12'}`}>
+      <main className={`container mx-auto px-4 py-4 pb-24 ${isMobile ? 'pt-16' : 'pt-24'}`}>
+        {isMobile && (
+          <div className="flex justify-center mb-4">
+            <div className="p-2 rounded-full bg-bus-primary shadow-md">
+              <Bus className="h-6 w-6 text-white" />
+            </div>
+          </div>
+        )}
+        
         <div className="animate-fade-in">
           <SingleBusSearch />
         </div>

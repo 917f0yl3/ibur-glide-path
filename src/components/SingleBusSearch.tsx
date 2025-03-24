@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, BusFront, Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { useBus } from '../context/BusContext';
@@ -5,6 +6,7 @@ import BusRouteTree from './BusRouteTree';
 import LoadingAnimation from './LoadingAnimation';
 import { Input } from './ui/input';
 import { useTheme } from '../hooks/use-theme';
+import { useIsMobile } from '../hooks/use-mobile';
 
 const SingleBusSearch: React.FC = () => {
   const { busRoutes, loading, setLoading } = useBus();
@@ -14,6 +16,7 @@ const SingleBusSearch: React.FC = () => {
   const [showAllRoutes, setShowAllRoutes] = useState(false);
   const routeDetailRef = useRef<HTMLDivElement>(null);
   const { isVersion2 } = useTheme();
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (searchTerm) {
@@ -38,15 +41,30 @@ const SingleBusSearch: React.FC = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 800);
   };
-
-  // Get the display routes - show all if showAllRoutes is true, otherwise limit to 3
+  
+  // Display routes based on showAllRoutes state
   const displayRoutes = showAllRoutes ? filteredRoutes : filteredRoutes.slice(0, 3);
   
   // Check if there are more routes to show
   const hasMoreRoutes = filteredRoutes.length > 3;
 
+  const getStatusColor = (route: any) => {
+    if (!route.status) return '';
+    
+    switch(route.status) {
+      case 'active':
+        return isVersion2 ? 'border-green-400 from-green-400/20 to-green-600/10' : 'border-green-300 bg-green-50';
+      case 'unavailable':
+        return isVersion2 ? 'border-yellow-400 from-yellow-400/20 to-yellow-600/10' : 'border-yellow-300 bg-yellow-50';
+      case 'suspended':
+        return isVersion2 ? 'border-red-400 from-red-400/20 to-red-600/10' : 'border-red-300 bg-red-50';
+      default:
+        return '';
+    }
+  };
+
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 pb-24 mt-20">
+    <div className="w-full max-w-4xl mx-auto px-2 sm:px-4 pb-20 mt-2 sm:mt-10">
       {selectedRoute && !loading && (
         <div className="mb-8 animate-fade-in" ref={routeDetailRef}>
           <BusRouteTree routeId={selectedRoute} />
@@ -57,10 +75,10 @@ const SingleBusSearch: React.FC = () => {
         isVersion2 
           ? 'bg-gradient-to-br from-black/40 to-black/60 border-white/10 shadow-2xl' 
           : 'bg-gradient-to-r from-blue-50 to-sky-50'
-      } animate-fade-in`}>
+      } animate-fade-in p-4 sm:p-6 rounded-xl`}>
         <h2 className={`text-2xl font-semibold mb-6 text-center ${
           isVersion2 
-            ? 'text-gradient-primary' 
+            ? 'text-white' 
             : 'text-bus-dark bg-clip-text text-transparent bg-gradient-to-r from-bus-primary to-bus-accent'
         }`}>
           Explore Bus Routes
@@ -83,19 +101,19 @@ const SingleBusSearch: React.FC = () => {
           />
         </div>
         
-        <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
           {displayRoutes.map((route) => (
             <button
               key={route.id}
               onClick={() => handleRouteSelect(route.id)}
-              className={`p-4 rounded-xl transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center ${
+              className={`p-3 sm:p-4 rounded-xl transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center ${
                 selectedRoute === route.id
                   ? isVersion2 
                     ? 'bg-gradient-to-r from-bus-primary via-bus-accent to-bus-light text-white shadow-xl' 
                     : 'bg-gradient-to-r from-bus-primary to-bus-accent text-white shadow-lg'
                   : isVersion2
-                    ? 'backdrop-blur-md bg-white/10 border border-white/10 text-white hover:bg-white/15 hover:shadow-xl'
-                    : 'bg-white hover:bg-blue-50 text-gray-800 border border-gray-200 hover:shadow-lg'
+                    ? `backdrop-blur-md bg-gradient-to-br from-white/10 to-white/5 border border-white/10 text-white hover:bg-white/15 hover:shadow-xl ${getStatusColor(route)}`
+                    : `bg-white hover:bg-blue-50 text-gray-800 border hover:shadow-lg ${getStatusColor(route)}`
               } w-full aspect-square group`}
             >
               <div className={`p-2 rounded-full ${
@@ -116,13 +134,27 @@ const SingleBusSearch: React.FC = () => {
               }`}>
                 {route.name}
               </span>
+              
+              {/* Status indicator */}
+              {route.status && (
+                <span className={`mt-1 text-xs px-2 py-0.5 rounded-full ${
+                  route.status === 'active' 
+                    ? isVersion2 ? 'bg-green-400/30 text-green-200' : 'bg-green-100 text-green-800'
+                    : route.status === 'unavailable'
+                      ? isVersion2 ? 'bg-yellow-400/30 text-yellow-200' : 'bg-yellow-100 text-yellow-800'
+                      : isVersion2 ? 'bg-red-400/30 text-red-200' : 'bg-red-100 text-red-800'
+                }`}>
+                  {route.status === 'active' ? 'Active' : 
+                   route.status === 'unavailable' ? 'Unavailable' : 'Suspended'}
+                </span>
+              )}
             </button>
           ))}
           
           {hasMoreRoutes && !showAllRoutes && (
             <button
               onClick={() => setShowAllRoutes(true)}
-              className={`p-4 rounded-xl transition-all duration-300 ${
+              className={`p-3 sm:p-4 rounded-xl transition-all duration-300 ${
                 isVersion2 
                   ? 'backdrop-blur-md bg-white/10 border border-white/10 text-white hover:bg-white/15'
                   : 'bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100'

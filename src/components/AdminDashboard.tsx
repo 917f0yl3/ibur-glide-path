@@ -30,6 +30,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [editingRouteId, setEditingRouteId] = useState<string | null>(null);
   const [newRouteName, setNewRouteName] = useState('');
   const [newRouteStops, setNewRouteStops] = useState('');
+  const [newRouteStatus, setNewRouteStatus] = useState<'active' | 'unavailable' | 'suspended'>('active');
   
   // News management state
   const [isAddingNews, setIsAddingNews] = useState(false);
@@ -44,7 +45,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     addBusRoute({
       name: newRouteName,
       stops: stops,
-      isActive: true
+      isActive: true,
+      status: newRouteStatus
     });
     
     resetRouteForm();
@@ -57,7 +59,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     
     updateBusRoute(editingRouteId, {
       name: newRouteName,
-      stops: stops
+      stops: stops,
+      status: newRouteStatus
     });
     
     resetRouteForm();
@@ -75,6 +78,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       setEditingRouteId(routeId);
       setNewRouteName(route.name);
       setNewRouteStops(route.stops.join('\n'));
+      setNewRouteStatus(route.status || 'active');
       setIsAddingRoute(true);
     }
   };
@@ -84,6 +88,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     setEditingRouteId(null);
     setNewRouteName('');
     setNewRouteStops('');
+    setNewRouteStatus('active');
   };
 
   const handleToggleRouteStatus = (routeId: string, currentStatus: boolean | undefined) => {
@@ -120,6 +125,19 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       hour: '2-digit',
       minute: '2-digit'
     });
+  };
+
+  const getStatusBadgeClass = (status: string) => {
+    switch (status) {
+      case 'active':
+        return 'bg-green-100 text-green-800 hover:bg-green-200';
+      case 'unavailable':
+        return 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200';
+      case 'suspended':
+        return 'bg-red-100 text-red-800 hover:bg-red-200';
+      default:
+        return 'bg-gray-100 text-gray-800 hover:bg-gray-200';
+    }
   };
 
   return (
@@ -190,6 +208,22 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                       className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
                       placeholder="e.g. FR-15"
                     />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="routeStatus" className="block text-sm font-medium text-gray-700 mb-1">
+                      Route Status
+                    </label>
+                    <select
+                      id="routeStatus"
+                      value={newRouteStatus}
+                      onChange={(e) => setNewRouteStatus(e.target.value as 'active' | 'unavailable' | 'suspended')}
+                      className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
+                    >
+                      <option value="active">Active</option>
+                      <option value="unavailable">Temporarily Unavailable</option>
+                      <option value="suspended">Suspended</option>
+                    </select>
                   </div>
                   
                   <div>
@@ -294,6 +328,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                               </>
                             )}
                           </button>
+                          
+                          {route.status && (
+                            <span className={`ml-2 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${getStatusBadgeClass(route.status)}`}>
+                              {route.status === 'active' ? 'Active' : 
+                               route.status === 'unavailable' ? 'Unavailable' : 'Suspended'}
+                            </span>
+                          )}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <button
