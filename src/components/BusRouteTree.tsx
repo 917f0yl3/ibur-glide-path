@@ -44,7 +44,7 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
   };
 
   return (
-    <div className={`search-container ${isVersion2 ? 'bg-gradient-to-br from-black/40 to-black/60 border-white/10 shadow-2xl' : 'bg-opacity-60'}`}>
+    <div className={`search-container overflow-hidden ${isVersion2 ? 'bg-gradient-to-br from-black/40 to-black/60 border-white/10 shadow-2xl' : 'bg-opacity-60'}`}>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className={`p-2 ${isVersion2 ? 'bg-gradient-to-r from-bus-primary to-bus-accent' : 'bg-bus-primary'} rounded-lg ${isVersion2 ? 'shadow-lg' : ''}`}>
@@ -95,7 +95,7 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
         </div>
       </div>
       
-      <div className="relative pl-10">
+      <div className="relative pl-10 max-h-[60vh] overflow-y-auto pb-4">
         {route.stops.map((stop, index) => (
           <div key={index} className="mb-8 last:mb-0">
             <div className="flex">
