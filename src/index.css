@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -330,6 +329,34 @@
   .color-picker-container {
     @apply mb-4;
   }
+
+  /* Neon button animation */
+  .neon-button {
+    position: relative;
+    isolation: isolate;
+  }
+  
+  .neon-glow {
+    --glow-color: theme('colors.bus.primary');
+    z-index: 0;
+    background: linear-gradient(90deg, 
+      rgba(0, 0, 0, 0) 0%, 
+      rgba(var(--glow-color), 0.05) 50%, 
+      rgba(0, 0, 0, 0) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease-in-out;
+    animation: neon-pulse 3s ease-in-out infinite, neon-move 8s linear infinite;
+    pointer-events: none;
+  }
+
+  .neon-button:hover .neon-glow {
+    opacity: 1;
+    background: linear-gradient(90deg, 
+      rgba(0, 0, 0, 0) 0%, 
+      rgba(14, 165, 233, 0.15) 50%, 
+      rgba(0, 0, 0, 0) 100%);
+    box-shadow: 0 0 15px rgba(14, 165, 233, 0.5);
+  }
 }
 
 /* Custom scroll bars */
@@ -522,5 +549,25 @@
   
   .version-2 .search-container {
     padding: 1.25rem;
+  }
+}
+
+@keyframes neon-pulse {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(14, 165, A233, 0.3), 
+                0 0 10px rgba(14, 165, 233, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 10px rgba(14, 165, 233, 0.5), 
+                0 0 15px rgba(14, 165, 233, 0.3);
+  }
+}
+
+@keyframes neon-move {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
   }
 }

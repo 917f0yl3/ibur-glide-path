@@ -64,7 +64,7 @@ const SingleBusSearch: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-2 sm:px-4 pb-20 mt-2 sm:mt-10">
+    <div className="w-full max-w-4xl mx-auto px-1 sm:px-4 pb-20 mt-2 sm:mt-10">
       {selectedRoute && !loading && (
         <div className="mb-8 animate-fade-in" ref={routeDetailRef}>
           <BusRouteTree routeId={selectedRoute} />
@@ -75,8 +75,8 @@ const SingleBusSearch: React.FC = () => {
         isVersion2 
           ? 'bg-gradient-to-br from-black/40 to-black/60 border-white/10 shadow-2xl' 
           : 'bg-gradient-to-r from-blue-50 to-sky-50'
-      } animate-fade-in p-4 sm:p-6 rounded-xl`}>
-        <h2 className={`text-2xl font-semibold mb-6 text-center ${
+      } animate-fade-in p-3 sm:p-6 rounded-xl`}>
+        <h2 className={`text-2xl font-semibold mb-4 sm:mb-6 text-center ${
           isVersion2 
             ? 'text-white' 
             : 'text-bus-dark bg-clip-text text-transparent bg-gradient-to-r from-bus-primary to-bus-accent'
@@ -101,12 +101,12 @@ const SingleBusSearch: React.FC = () => {
           />
         </div>
         
-        <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+        <div className="mt-4 sm:mt-6 grid grid-cols-3 gap-2 sm:gap-4">
           {displayRoutes.map((route) => (
             <button
               key={route.id}
               onClick={() => handleRouteSelect(route.id)}
-              className={`p-3 sm:p-4 rounded-xl transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center ${
+              className={`p-2 sm:p-4 rounded-xl transition-all duration-300 transform hover:scale-105 flex flex-col items-center justify-center ${
                 selectedRoute === route.id
                   ? isVersion2 
                     ? 'bg-gradient-to-r from-bus-primary via-bus-accent to-bus-light text-white shadow-xl' 
@@ -116,18 +116,18 @@ const SingleBusSearch: React.FC = () => {
                     : `bg-white hover:bg-blue-50 text-gray-800 border hover:shadow-lg ${getStatusColor(route)}`
               } w-full aspect-square group`}
             >
-              <div className={`p-2 rounded-full ${
+              <div className={`p-1.5 sm:p-2 rounded-full ${
                 selectedRoute === route.id 
                   ? isVersion2 ? 'bg-white/30 animate-pulse' : 'bg-white/20' 
                   : isVersion2 ? 'bg-white/10' : 'bg-bus-light/20'
-                } mb-2 group-hover:scale-110 transition-transform duration-300`}>
-                <BusFront className={`h-6 w-6 ${
+                } mb-1 sm:mb-2 group-hover:scale-110 transition-transform duration-300`}>
+                <BusFront className={`h-4 w-4 sm:h-6 sm:w-6 ${
                   selectedRoute === route.id 
                     ? 'text-white' 
                     : isVersion2 ? 'text-bus-accent' : 'text-bus-primary'
                 }`} />
               </div>
-              <span className={`text-sm font-medium ${
+              <span className={`text-xs sm:text-sm font-medium ${
                 selectedRoute === route.id 
                   ? 'text-white' 
                   : isVersion2 ? 'text-white/90' : ''
@@ -137,7 +137,7 @@ const SingleBusSearch: React.FC = () => {
               
               {/* Status indicator */}
               {route.status && (
-                <span className={`mt-1 text-xs px-2 py-0.5 rounded-full ${
+                <span className={`mt-1 text-[10px] sm:text-xs px-1.5 py-0.5 rounded-full ${
                   route.status === 'active' 
                     ? isVersion2 ? 'bg-green-400/30 text-green-200' : 'bg-green-100 text-green-800'
                     : route.status === 'unavailable'
@@ -154,34 +154,34 @@ const SingleBusSearch: React.FC = () => {
           {hasMoreRoutes && !showAllRoutes && (
             <button
               onClick={() => setShowAllRoutes(true)}
-              className={`p-3 sm:p-4 rounded-xl transition-all duration-300 ${
+              className={`p-2 sm:p-4 rounded-xl transition-all duration-300 ${
                 isVersion2 
                   ? 'backdrop-blur-md bg-white/10 border border-white/10 text-white hover:bg-white/15'
                   : 'bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100'
                 } flex flex-col items-center justify-center hover:shadow-lg w-full aspect-square group`}
             >
-              <div className={`p-2 rounded-full ${
+              <div className={`p-1.5 sm:p-2 rounded-full ${
                 isVersion2 ? 'bg-white/10' : 'bg-white'
-                } mb-2 group-hover:scale-110 transition-transform duration-300`}>
-                <Plus className={`h-6 w-6 ${isVersion2 ? 'text-bus-accent' : 'text-bus-primary'}`} />
+                } mb-1 sm:mb-2 group-hover:scale-110 transition-transform duration-300`}>
+                <Plus className={`h-4 w-4 sm:h-6 sm:w-6 ${isVersion2 ? 'text-bus-accent' : 'text-bus-primary'}`} />
               </div>
-              <span className={`text-sm font-medium ${isVersion2 ? 'text-white/90' : ''}`}>Show All</span>
+              <span className={`text-xs sm:text-sm font-medium ${isVersion2 ? 'text-white/90' : ''}`}>Show All</span>
             </button>
           )}
         </div>
           
         {showAllRoutes && filteredRoutes.length > 3 && (
-          <div className="mt-6 text-center">
+          <div className="mt-4 sm:mt-6 text-center">
             <button
               onClick={() => setShowAllRoutes(false)}
-              className={`px-5 py-2.5 rounded-full transition-all duration-300 ${
+              className={`px-4 py-2 rounded-full transition-all duration-300 ${
                 isVersion2 
                   ? 'bg-white/10 backdrop-blur-md border border-white/10 text-white hover:bg-white/15'
                   : 'bg-white hover:bg-blue-50 text-bus-primary border border-blue-100'
                 } flex items-center justify-center gap-1 hover:shadow-md mx-auto`}
             >
-              <ChevronUp className="h-5 w-5" />
-              <span className="text-sm font-medium">Show Less</span>
+              <ChevronUp className="h-4 w-4 sm:h-5 sm:w-5" />
+              <span className="text-xs sm:text-sm font-medium">Show Less</span>
             </button>
           </div>
         )}

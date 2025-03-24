@@ -26,7 +26,7 @@ const SingleBusRoutePage = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className={`container mx-auto px-4 py-4 pb-24 ${isMobile ? 'pt-16' : 'pt-24'}`}>
+      <main className={`container mx-auto px-1 md:px-4 py-4 pb-24 ${isMobile ? 'pt-16' : 'pt-24'}`}>
         {isMobile && (
           <div className="flex justify-center mb-4">
             <div className="p-2 rounded-full bg-bus-primary shadow-md">
