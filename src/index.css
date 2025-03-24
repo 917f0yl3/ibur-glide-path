@@ -227,6 +227,33 @@
   .version-2 .text-muted-foreground {
     @apply text-white/70;
   }
+
+  /* Text color fixes for version 2.0 */
+  .version-2 input,
+  .version-2 textarea,
+  .version-2 select {
+    @apply text-white/90 bg-white/10 border-white/20;
+  }
+
+  .version-2 button:not(.bg-bus-primary):not(.bg-green-600):not(.bg-gray-800):not([class*="bg-"]) {
+    @apply text-white/90 hover:bg-white/15;
+  }
+
+  .version-2 a {
+    @apply text-white/90 hover:text-white;
+  }
+
+  .version-2 label {
+    @apply text-white/80;
+  }
+
+  .version-2 .glass-container {
+    @apply text-white/90;
+  }
+
+  .version-2 .bg-white {
+    @apply bg-black/50 text-white/90;
+  }
   
   /* Enhanced animations */
   .animate-bounce-gentle {
@@ -284,6 +311,24 @@
   
   .animation-preview {
     @apply flex justify-center items-center h-24 border rounded-lg mb-4;
+  }
+
+  /* Page editor specific styles */
+  .preview-element {
+    @apply relative border border-transparent hover:border-dashed hover:border-gray-300 p-2 rounded-md;
+  }
+
+  .preview-element:hover {
+    @apply outline outline-1 outline-gray-300;
+  }
+
+  .children-container {
+    @apply mt-2;
+  }
+
+  /* Custom color picker */
+  .color-picker-container {
+    @apply mb-4;
   }
 }
 

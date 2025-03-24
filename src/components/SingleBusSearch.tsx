@@ -26,7 +26,7 @@ const SingleBusSearch: React.FC = () => {
       setShowAllRoutes(true); // Always show all when searching
     } else {
       setFilteredRoutes(busRoutes);
-      setShowAllRoutes(false); // Reset to only showing 3 when search is cleared
+      // Don't reset the show all state when search is cleared
     }
   }, [searchTerm, busRoutes]);
 
@@ -42,13 +42,11 @@ const SingleBusSearch: React.FC = () => {
     }, 800);
   };
 
-  // Get the limited display routes - show exactly 3
-  const displayRoutes = showAllRoutes 
-    ? filteredRoutes 
-    : (searchTerm ? filteredRoutes : filteredRoutes.slice(0, 3));
+  // Get the display routes - show all if showAllRoutes is true, otherwise limit to 3
+  const displayRoutes = showAllRoutes ? filteredRoutes : filteredRoutes.slice(0, 3);
   
   // Check if there are more routes to show
-  const hasMoreRoutes = !showAllRoutes && filteredRoutes.length > 3 && !searchTerm;
+  const hasMoreRoutes = !showAllRoutes && filteredRoutes.length > 3;
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 pb-24 mt-20">
@@ -80,14 +78,14 @@ const SingleBusSearch: React.FC = () => {
             placeholder="Search by bus number or stop name..."
             className={`w-full pl-10 pr-4 py-2 rounded-lg transition-all duration-300 ${
               isVersion2 
-                ? 'border-white/20 focus:ring-bus-primary/30 hover:border-bus-accent/30' 
+                ? 'border-white/20 focus:ring-bus-primary/30 hover:border-bus-accent/30 text-white' 
                 : 'border-gray-300 focus:ring-2 focus:ring-bus-primary focus:border-transparent hover:border-bus-light'
             } shadow-sm`}
           />
         </div>
         
         <div className="mt-6 flex flex-wrap justify-center gap-4">
-          {displayRoutes.slice(0, 3).map((route) => (
+          {displayRoutes.map((route) => (
             <button
               key={route.id}
               onClick={() => handleRouteSelect(route.id)}
@@ -97,7 +95,7 @@ const SingleBusSearch: React.FC = () => {
                     ? 'bg-gradient-to-r from-bus-primary via-bus-accent to-bus-light text-white shadow-xl' 
                     : 'bg-gradient-to-r from-bus-primary to-bus-accent text-white shadow-lg'
                   : isVersion2
-                    ? 'backdrop-blur-md bg-white/5 border border-white/10 text-white hover:bg-white/10 hover:shadow-xl'
+                    ? 'backdrop-blur-md bg-white/10 border border-white/10 text-white hover:bg-white/15 hover:shadow-xl'
                     : 'bg-white hover:bg-blue-50 text-gray-800 border border-gray-200 hover:shadow-lg'
               } w-28 h-28 group`}
             >
@@ -127,7 +125,7 @@ const SingleBusSearch: React.FC = () => {
               onClick={() => setShowAllRoutes(true)}
               className={`p-4 rounded-xl transition-all duration-300 ${
                 isVersion2 
-                  ? 'backdrop-blur-md bg-white/5 border border-white/10 text-white hover:bg-white/10'
+                  ? 'backdrop-blur-md bg-white/10 border border-white/10 text-white hover:bg-white/15'
                   : 'bg-blue-50 hover:bg-blue-100 text-bus-primary border border-blue-100'
                 } flex flex-col items-center justify-center hover:shadow-lg w-28 h-28 group`}
             >
@@ -141,13 +139,13 @@ const SingleBusSearch: React.FC = () => {
           )}
         </div>
           
-        {showAllRoutes && filteredRoutes.length > 3 && !searchTerm && (
+        {showAllRoutes && filteredRoutes.length > 3 && (
           <div className="mt-6 text-center">
             <button
               onClick={() => setShowAllRoutes(false)}
               className={`px-5 py-2.5 rounded-full transition-all duration-300 ${
                 isVersion2 
-                  ? 'backdrop-blur-md bg-white/5 border border-white/10 text-white hover:bg-white/10'
+                  ? 'backdrop-blur-md bg-white/10 border border-white/10 text-white hover:bg-white/15'
                   : 'bg-white hover:bg-blue-50 text-bus-primary border border-blue-100'
                 } flex items-center justify-center hover:shadow-md mx-auto`}
             >
