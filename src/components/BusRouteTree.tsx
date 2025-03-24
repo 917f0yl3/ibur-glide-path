@@ -18,6 +18,31 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
     return <div>Route not found</div>;
   }
 
+  const getStatusLabel = (status?: string) => {
+    if (!status) return 'Active';
+    switch(status) {
+      case 'active': return 'Active';
+      case 'unavailable': return 'Temporarily Unavailable';
+      case 'suspended': return 'Suspended';
+      default: return 'Active';
+    }
+  };
+
+  const getStatusClass = (status?: string) => {
+    if (!status) return isVersion2 ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-green-100 text-green-800';
+    
+    switch(status) {
+      case 'active':
+        return isVersion2 ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-green-100 text-green-800';
+      case 'unavailable':
+        return isVersion2 ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30' : 'bg-yellow-100 text-yellow-800';
+      case 'suspended':
+        return isVersion2 ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-red-100 text-red-800';
+      default:
+        return isVersion2 ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-green-100 text-green-800';
+    }
+  };
+
   return (
     <div className={`search-container ${isVersion2 ? 'bg-gradient-to-br from-black/40 to-black/60 border-white/10 shadow-2xl' : 'bg-opacity-60'}`}>
       <div className="flex items-center justify-between mb-6">
@@ -31,12 +56,8 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-            route.isActive 
-              ? isVersion2 ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-green-100 text-green-800'
-              : isVersion2 ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-red-100 text-red-800'
-          }`}>
-            {route.isActive ? 'Active' : 'Inactive'}
+          <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusClass(route.status)}`}>
+            {getStatusLabel(route.status)}
           </span>
           <span className={`px-3 py-1 rounded-full text-sm font-medium flex items-center ${
             isVersion2 

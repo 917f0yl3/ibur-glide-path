@@ -8,6 +8,7 @@ export type BusRoute = {
   name: string;
   stops: BusStop[];
   isActive?: boolean;
+  status?: 'active' | 'unavailable' | 'suspended';
 };
 
 export type RouteResult = {
@@ -70,7 +71,8 @@ const initialBusRoutes: BusRoute[] = [
       'IESCO', 'Kurang Road Stop', 'I-10/I-11', 'Islamabad Medical Complex', 'National Police Academy',
       'Police Foundation', 'Nust Metro Station', 'NUST'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-03A',
@@ -80,7 +82,8 @@ const initialBusRoutes: BusRoute[] = [
       'Shaheen Chowk', 'Bahria University', 'Naval Complex', 'Faisal Masjid',
       'Parveen Shakir Road', 'Kohsar Road', 'F-7 Markaz', 'Flower Market'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-04',
@@ -93,7 +96,8 @@ const initialBusRoutes: BusRoute[] = [
       'Radio Pakistan', 'National Library', 'Secretariate Police Station',
       'Diplomatic Enclave Gate 4', 'Aiwan e Sadar Colony', 'Muslim Colony', 'Bari Imam'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-05',
@@ -104,7 +108,8 @@ const initialBusRoutes: BusRoute[] = [
       'Islamabad International Hospital', 'D-12 Service Road', 'IESCO D-12',
       'D-12 Markaz', 'D-12'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-07',
@@ -117,7 +122,8 @@ const initialBusRoutes: BusRoute[] = [
       'Mehrabad', 'Nust Metro Station', 'Bar Council', 'A.K Bari Road',
       'Police Foundation Metro Station'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-08A',
@@ -129,7 +135,8 @@ const initialBusRoutes: BusRoute[] = [
       'Park View City', 'Green Avenue', 'Chatta Bakhtawar', 'Hostel City',
       'COMSATS University', 'Tamma Stop', 'Capt. Naeem Tufail Shaheed Chowk'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-08C',
@@ -141,7 +148,8 @@ const initialBusRoutes: BusRoute[] = [
       'Shahzad Town', 'Park View City', 'Green Avenue', 'Chatta Bakhtawar',
       'Hostel City', 'COMSATS University', 'Tamma Stop', 'Capt. Naeem Tufail Shaheed Chowk'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-09',
@@ -152,7 +160,8 @@ const initialBusRoutes: BusRoute[] = [
       'Fauji Colony', 'Carriage Factory', 'Westridge', 'CTTI', 'Social Security Hospital',
       'British Homes', 'Pir Wadahi Morh', 'Kohinoor Mill Colony', 'Kohinoor Meel'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-10',
@@ -163,7 +172,8 @@ const initialBusRoutes: BusRoute[] = [
       'B-17 Gate No. 1', 'B-17 Gate No. 2', 'Margalla', 'Taxila Bypass',
       'Wahdat Colony', 'Timber Market', 'Taxila'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-11',
@@ -173,7 +183,8 @@ const initialBusRoutes: BusRoute[] = [
       'IMCG st 40 I-14', 'Ripah international University', 'St 32 14/4',
       'Mian Chowk I-14', 'Fast Academy Shaheed Chowk'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-14',
@@ -185,7 +196,8 @@ const initialBusRoutes: BusRoute[] = [
       'IJP Metro Station', 'Pandora Chongi', 'Katarian Chongi', 'Katarian Pull',
       'CDA Stop', 'Pull Stop', 'Mandi Morr'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   },
   {
     id: 'FR-14A',
@@ -196,7 +208,8 @@ const initialBusRoutes: BusRoute[] = [
       'Shahpur Link Road', 'Traders Colony', 'Akbar Niazi Hospital', 'Pullgrah',
       'Dhok Badam', 'Punjab College', 'Alwadi Colony', 'Satra Meel'
     ],
-    isActive: true
+    isActive: true,
+    status: 'active'
   }
 ];
 
