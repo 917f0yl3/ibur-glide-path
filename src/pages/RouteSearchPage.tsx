@@ -15,11 +15,9 @@ const RouteSearchPage = () => {
 
   useEffect(() => {
     // Simulate loading
-    const timer = setTimeout(() => {
+    setTimeout(() => {
       setLoading(false);
     }, 800);
-    
-    return () => clearTimeout(timer);
   }, []);
 
   // Get search params if any

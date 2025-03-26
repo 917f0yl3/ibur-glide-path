@@ -1,12 +1,10 @@
 
-import React, { useState, useEffect } from 'react';
-import { User, KeyRound, QrCode, Shield, Save, X, Copy, Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { User, KeyRound, QrCode, Shield, Save, X } from 'lucide-react';
 import { Input } from './ui/input';
 import { useToast } from './ui/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { Button } from './ui/button';
 import QRCode from 'qrcode.react';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from './ui/input-otp';
 
 interface AdminAccountProps {
   onClose: () => void;
@@ -23,13 +21,6 @@ const AdminAccount: React.FC<AdminAccountProps> = ({ onClose }) => {
   const [twoFASecret] = useState('JBSWY3DPEHPK3PXP'); // Sample secret, in production this would be generated securely
   const [verificationCode, setVerificationCode] = useState('');
   const [customAdminUrl, setCustomAdminUrl] = useState('/admin');
-  const [isCodeCopied, setIsCodeCopied] = useState(false);
-  
-  // Load 2FA status on component mount
-  useEffect(() => {
-    const stored2FAStatus = localStorage.getItem('busApp_2fa_enabled');
-    setIs2FAEnabled(stored2FAStatus === 'true');
-  }, []);
   
   const handlePasswordChange = () => {
     if (!currentPassword) {
@@ -51,23 +42,14 @@ const AdminAccount: React.FC<AdminAccountProps> = ({ onClose }) => {
     }
     
     // In a real application, we would verify the current password and save the new one
-    if (currentPassword === "admin123") {
-      localStorage.setItem('busApp_admin_password', newPassword);
-      toast({
-        title: "Password updated",
-        description: "Your password has been successfully changed"
-      });
-      
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-    } else {
-      toast({
-        title: "Error",
-        description: "Current password is incorrect",
-        variant: "destructive"
-      });
-    }
+    toast({
+      title: "Password updated",
+      description: "Your password has been successfully changed"
+    });
+    
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
   };
   
   const handleUsernameChange = () => {
@@ -80,7 +62,6 @@ const AdminAccount: React.FC<AdminAccountProps> = ({ onClose }) => {
       return;
     }
     
-    localStorage.setItem('busApp_admin_username', username);
     toast({
       title: "Username updated",
       description: `Your username has been changed to ${username}`
@@ -93,8 +74,6 @@ const AdminAccount: React.FC<AdminAccountProps> = ({ onClose }) => {
     } else {
       // Disable 2FA
       setIs2FAEnabled(false);
-      localStorage.setItem('busApp_2fa_enabled', 'false');
-      localStorage.removeItem('busApp_2fa_code');
       toast({
         title: "2FA disabled",
         description: "Two-factor authentication has been disabled"
@@ -108,11 +87,6 @@ const AdminAccount: React.FC<AdminAccountProps> = ({ onClose }) => {
     if (verificationCode.length === 6 && /^\d+$/.test(verificationCode)) {
       setIs2FAEnabled(true);
       setIs2FASetupMode(false);
-      
-      // Store 2FA settings in localStorage
-      localStorage.setItem('busApp_2fa_enabled', 'true');
-      localStorage.setItem('busApp_2fa_code', verificationCode);
-      
       toast({
         title: "2FA enabled",
         description: "Two-factor authentication has been successfully enabled"
@@ -136,26 +110,10 @@ const AdminAccount: React.FC<AdminAccountProps> = ({ onClose }) => {
       return;
     }
     
-    localStorage.setItem('busApp_admin_url', customAdminUrl);
     toast({
       title: "Admin URL updated",
       description: `The admin panel URL has been updated to ${customAdminUrl}`
     });
-  };
-  
-  const copySecretToClipboard = () => {
-    navigator.clipboard.writeText(twoFASecret)
-      .then(() => {
-        setIsCodeCopied(true);
-        setTimeout(() => setIsCodeCopied(false), 2000);
-      })
-      .catch(err => {
-        toast({
-          title: "Copy failed",
-          description: "Failed to copy secret code to clipboard",
-          variant: "destructive"
-        });
-      });
   };
   
   return (
@@ -287,60 +245,19 @@ const AdminAccount: React.FC<AdminAccountProps> = ({ onClose }) => {
                   />
                 </div>
                 
-                <div className="px-4 py-3 bg-gray-100 rounded-md">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-medium text-gray-700">Secret Key</span>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={copySecretToClipboard}
-                      className="h-8 gap-1"
-                    >
-                      {isCodeCopied ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span className="text-xs">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          <span className="text-xs">Copy</span>
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                  <p className="text-sm font-mono tracking-wide text-gray-800 p-2 bg-white rounded border">
-                    {twoFASecret}
-                  </p>
-                  <p className="mt-2 text-xs text-gray-500">
-                    If you can't scan the QR code, you can manually enter this secret key in your authenticator app.
-                  </p>
-                </div>
-                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
                     Verification Code
                   </label>
-                  <div className="flex justify-center mb-2">
-                    <InputOTP
-                      maxLength={6}
-                      value={verificationCode}
-                      onChange={(value) => setVerificationCode(value)}
-                      render={({ slots }) => (
-                        <InputOTPGroup>
-                          {slots.map((slot, index) => (
-                            <InputOTPSlot key={index} {...slot} index={index} />
-                          ))}
-                        </InputOTPGroup>
-                      )}
-                    />
-                  </div>
-                  <p className="text-xs text-gray-500 text-center">
-                    Enter the 6-digit code from your authenticator app to verify setup
-                  </p>
+                  <Input 
+                    value={verificationCode}
+                    onChange={(e) => setVerificationCode(e.target.value.replace(/[^0-9]/g, '').substring(0, 6))}
+                    placeholder="Enter 6-digit code"
+                    maxLength={6}
+                  />
                 </div>
                 
-                <div className="flex space-x-2 pt-2">
+                <div className="flex space-x-2">
                   <button
                     onClick={() => setIs2FASetupMode(false)}
                     className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
@@ -351,7 +268,7 @@ const AdminAccount: React.FC<AdminAccountProps> = ({ onClose }) => {
                     onClick={verify2FACode}
                     className="flex-1 px-4 py-2 bg-bus-primary text-white rounded-md hover:bg-bus-accent transition-colors"
                   >
-                    Verify & Enable
+                    Verify
                   </button>
                 </div>
               </div>
