@@ -1,6 +1,5 @@
-
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, ArrowRight, Heart, Star, MapPin, Clock, Route, CornerDownRight, ChevronRight } from 'lucide-react';
+import { Search, ArrowRight, Heart, Star, MapPin, Clock, Route, CornerDownRight, ChevronRight, Bus } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 import RouteDisplay from './RouteDisplay';
 import LoadingAnimation from './LoadingAnimation';
@@ -37,10 +36,8 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   const toRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
-  // Extract all unique stops from all routes
   const allStops = [...new Set(busRoutes.flatMap(route => route.stops))];
 
-  // Generate exactly 5 random suggestions
   const getRandomSuggestions = () => {
     if (allStops.length <= 5) return allStops;
     
@@ -58,7 +55,6 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     return randomStops;
   };
 
-  // Auto search if both initial values are provided
   useEffect(() => {
     if (initialFrom && initialTo && !hasSearched) {
       handleSearch();
@@ -81,49 +77,43 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     };
   }, []);
 
-  // Handle from suggestions with dependency array to prevent infinite loop
   useEffect(() => {
     if (from) {
       const normalizedFrom = from.toLowerCase();
       const suggestions = allStops.filter(stop => {
         const stopLower = stop.toLowerCase();
-        // Handle dash variations (e.g., "G-9" matches "G9" and vice versa)
         const stopNoDash = stopLower.replace(/-/g, '');
         const inputNoDash = normalizedFrom.replace(/-/g, '');
         
         return stopLower.includes(normalizedFrom) || 
                stopNoDash.includes(inputNoDash);
-      }).slice(0, 5); // Limit to exactly 5 suggestions
+      }).slice(0, 5);
       
       setFromSuggestions(suggestions);
     } else {
-      // Show exactly 5 random suggestions when field is empty
       const randomSuggestions = getRandomSuggestions();
       setFromSuggestions(randomSuggestions);
     }
-  }, [from, busRoutes]); // Only depend on from and busRoutes, not allStops
+  }, [from, busRoutes]);
 
-  // Handle to suggestions with proper dependency array
   useEffect(() => {
     if (to) {
       const normalizedTo = to.toLowerCase();
       const suggestions = allStops.filter(stop => {
         const stopLower = stop.toLowerCase();
-        // Handle dash variations (e.g., "G-9" matches "G9" and vice versa)
         const stopNoDash = stopLower.replace(/-/g, '');
         const inputNoDash = normalizedTo.replace(/-/g, '');
         
         return stopLower.includes(normalizedTo) || 
                stopNoDash.includes(inputNoDash);
-      }).slice(0, 5); // Limit to exactly 5 suggestions
+      }).slice(0, 5);
       
       setToSuggestions(suggestions);
     } else {
-      // Show exactly 5 random suggestions when field is empty
       const randomSuggestions = getRandomSuggestions();
       setToSuggestions(randomSuggestions);
     }
-  }, [to, busRoutes]); // Only depend on to and busRoutes, not allStops
+  }, [to, busRoutes]);
 
   const handleSearch = () => {
     if (!from || !to) return;
@@ -131,15 +121,11 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     setLoading(true);
     setHasSearched(true);
     
-    // Add to recent searches
     addRecentSearch(from, to);
     
-    // Simulate network delay
     setTimeout(() => {
-      // Find all possible routes
       const allRoutes = findAllRoutes(from, to);
       
-      // We'll show all routes now, with option to collapse
       setSearchResults(allRoutes);
       setShowAllResults(false);
       
@@ -154,13 +140,12 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       
       setLoading(false);
       
-      // Scroll to result
       setTimeout(() => {
         resultRef.current?.scrollIntoView({ behavior: 'smooth' });
       }, 100);
     }, 1000);
   };
-  
+
   const handleAddToFavorites = () => {
     if (from && to) {
       addFavoriteRoute(from, to);
@@ -170,12 +155,11 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       });
     }
   };
-  
+
   const isAlreadyFavorite = favoriteRoutes.some(
     route => route.from === from && route.to === to
   );
 
-  // Get a subset of results or all based on showAllResults
   const displayResults = showAllResults || searchResults.length <= 3 
     ? searchResults 
     : searchResults.slice(0, 3);
@@ -356,7 +340,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
                       {route.segments.map((segment: any, segIndex: number) => (
                         <div key={segIndex} className="flex items-start gap-3">
                           <div className="p-1.5 rounded-full bg-bus-primary/10 mt-0.5">
-                            <BusFront className="h-4 w-4 text-bus-primary" />
+                            <Bus className="h-4 w-4 text-bus-primary" />
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-1.5">
