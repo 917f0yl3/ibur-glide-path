@@ -28,7 +28,7 @@ const PagePreview: React.FC<PagePreviewProps> = ({ pageName, isEditing = false }
     case 'feedback':
       return <FeedbackPage />;
     default:
-      return <div className="p-4">Page not found</div>;
+      return <NotFound />;
   }
 };
 
