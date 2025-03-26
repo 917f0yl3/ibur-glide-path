@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import AdminLogin from '../components/AdminLogin';
@@ -7,25 +6,27 @@ import ThemeEditor from '../components/ThemeEditor';
 import LoadingAnimation from '../components/LoadingAnimation';
 import PagePreview from '../components/PagePreview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { DatabaseZap, Palette, Sliders, Info, Layout, User } from 'lucide-react';
+import { DatabaseZap, Palette, Sliders, Info, Layout, User, ArrowLeft } from 'lucide-react';
 import { useTheme } from '../hooks/use-theme';
 import MobileNavbar from '../components/MobileNavbar';
 import AdminAccount from '../components/AdminAccount';
+import { Badge } from '../components/ui/badge';
+import { toast } from '../components/ui/use-toast';
 
 const Admin = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [verifying2FA, setVerifying2FA] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedPage, setSelectedPage] = useState('home');
   const [showAccountSettings, setShowAccountSettings] = useState(false);
+  const [isEditingPage, setIsEditingPage] = useState(false);
   const { isVersion2 } = useTheme();
 
   useEffect(() => {
-    // Check if the user is already authenticated
     const isAdmin = localStorage.getItem('busApp_adminAuthenticated') === 'true';
     setIsAuthenticated(isAdmin);
     
-    // Simulate initial loading
     setTimeout(() => {
       setLoading(false);
     }, 800);
@@ -48,11 +49,57 @@ const Admin = () => {
     <div className="min-h-screen animated-bg">
       <Navbar />
       
-      <main className="container mx-auto px-4 py-8 pt-28 md:pt-32 pb-24 md:pb-8">
+      <main className="container mx-auto px-1 sm:px-4 py-8 pt-28 md:pt-32 pb-24 md:pb-8">
         {isAuthenticated ? (
           <div className="animate-fade-in w-full max-w-6xl mx-auto">
             {showAccountSettings ? (
               <AdminAccount onClose={() => setShowAccountSettings(false)} />
+            ) : isEditingPage ? (
+              <div className="glass-container p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-2">
+                    <button 
+                      onClick={() => setIsEditingPage(false)}
+                      className="p-2 rounded-md hover:bg-gray-100 text-gray-700"
+                    >
+                      <ArrowLeft className="h-5 w-5" />
+                    </button>
+                    <h2 className="text-2xl font-semibold">
+                      Editing {selectedPage} Page
+                      <Badge variant="outline" className="ml-2 text-xs">Live Preview</Badge>
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => {
+                      toast({
+                        title: "Changes saved",
+                        description: `Your changes to the ${selectedPage} page have been saved.`
+                      });
+                      setIsEditingPage(false);
+                    }}
+                    className="px-4 py-2 bg-bus-primary text-white rounded-md hover:bg-bus-accent"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+                
+                <div className="bg-white border rounded-xl overflow-hidden h-[70vh]">
+                  <div className="p-4 border-b flex justify-between items-center bg-gray-50">
+                    <div className="flex gap-2">
+                      <div className="h-3 w-3 rounded-full bg-red-500"></div>
+                      <div className="h-3 w-3 rounded-full bg-yellow-500"></div>
+                      <div className="h-3 w-3 rounded-full bg-green-500"></div>
+                    </div>
+                    <div className="px-3 py-1 bg-white border rounded text-sm text-gray-600 flex-1 text-center max-w-md mx-auto">
+                      busconnect.app/{selectedPage.toLowerCase()}
+                    </div>
+                    <div className="w-16"></div>
+                  </div>
+                  <div className="w-full h-full">
+                    <PagePreview pageName={selectedPage} isEditing={true} />
+                  </div>
+                </div>
+              </div>
             ) : (
               <Tabs 
                 defaultValue="dashboard" 
@@ -123,9 +170,9 @@ const Admin = () => {
                         {['Home', 'Routes', 'Single Bus', 'Dashboard', 'Feedback'].map((page) => (
                           <button
                             key={page}
-                            onClick={() => setSelectedPage(page)}
+                            onClick={() => setSelectedPage(page.toLowerCase().replace(' ', '-'))}
                             className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                              selectedPage === page
+                              selectedPage === page.toLowerCase().replace(' ', '-')
                                 ? 'bg-bus-primary text-white'
                                 : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
                             }`}
@@ -136,7 +183,30 @@ const Admin = () => {
                       </div>
                     </div>
                     
-                    <PagePreview pageName={selectedPage} />
+                    <div className="bg-white border rounded-xl p-4">
+                      <div className="flex items-start mb-4">
+                        <div className="flex-1">
+                          <h3 className="text-lg font-medium">
+                            {selectedPage.charAt(0).toUpperCase() + selectedPage.slice(1).replace('-', ' ')} Page
+                          </h3>
+                          <p className="text-sm text-gray-500">
+                            URL: /{selectedPage === 'home' ? '' : selectedPage}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => setIsEditingPage(true)}
+                          className="px-4 py-2 bg-bus-primary text-white rounded-md hover:bg-bus-accent text-sm"
+                        >
+                          Edit Page
+                        </button>
+                      </div>
+                      
+                      <div className="h-96 border rounded-lg overflow-hidden relative">
+                        <div className="absolute inset-0 bg-gray-50 flex items-center justify-center">
+                          <PagePreview pageName={selectedPage} />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </TabsContent>
                 

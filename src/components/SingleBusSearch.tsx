@@ -7,6 +7,7 @@ import LoadingAnimation from './LoadingAnimation';
 import { Input } from './ui/input';
 import { useTheme } from '../hooks/use-theme';
 import { useIsMobile } from '../hooks/use-mobile';
+import { Badge } from './ui/badge';
 
 const SingleBusSearch: React.FC = () => {
   const { busRoutes, loading, setLoading } = useBus();
@@ -60,6 +61,21 @@ const SingleBusSearch: React.FC = () => {
         return isVersion2 ? 'border-red-400 from-red-400/20 to-red-600/10' : 'border-red-300 bg-red-50';
       default:
         return '';
+    }
+  };
+
+  const getStatusBadgeVariant = (status: string | undefined) => {
+    if (!status) return 'default';
+    
+    switch(status) {
+      case 'active':
+        return 'success';
+      case 'unavailable':
+        return 'warning';
+      case 'suspended':
+        return 'destructive';
+      default:
+        return 'default';
     }
   };
 
@@ -137,16 +153,13 @@ const SingleBusSearch: React.FC = () => {
               
               {/* Status indicator */}
               {route.status && (
-                <span className={`mt-1 text-[10px] sm:text-xs px-1.5 py-0.5 rounded-full ${
-                  route.status === 'active' 
-                    ? isVersion2 ? 'bg-green-400/30 text-green-200' : 'bg-green-100 text-green-800'
-                    : route.status === 'unavailable'
-                      ? isVersion2 ? 'bg-yellow-400/30 text-yellow-200' : 'bg-yellow-100 text-yellow-800'
-                      : isVersion2 ? 'bg-red-400/30 text-red-200' : 'bg-red-100 text-red-800'
-                }`}>
+                <Badge 
+                  variant={getStatusBadgeVariant(route.status)}
+                  className="mt-1 text-[9px] sm:text-xs px-1.5 py-0.5"
+                >
                   {route.status === 'active' ? 'Active' : 
                    route.status === 'unavailable' ? 'Unavailable' : 'Suspended'}
-                </span>
+                </Badge>
               )}
             </button>
           ))}
