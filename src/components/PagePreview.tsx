@@ -5,6 +5,7 @@ import RouteSearchPage from '../pages/RouteSearchPage';
 import SingleBusRoutePage from '../pages/SingleBusRoutePage';
 import Dashboard from '../pages/Dashboard';
 import FeedbackPage from '../pages/FeedbackPage';
+import NotFound from '../pages/NotFound';
 
 export interface PagePreviewProps {
   pageName: string;
@@ -18,7 +19,7 @@ const PagePreview: React.FC<PagePreviewProps> = ({ pageName, isEditing = false }
   switch (pageName.toLowerCase()) {
     case 'home':
       return <Index />;
-    case 'routes':
+    case 'route-search':
       return <RouteSearchPage />;
     case 'single-bus':
       return <SingleBusRoutePage />;
