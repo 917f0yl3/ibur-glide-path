@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Index } from '../pages/Index';
+import Index from '../pages/Index';
 import RouteSearchPage from '../pages/RouteSearchPage';
 import SingleBusRoutePage from '../pages/SingleBusRoutePage';
 import Dashboard from '../pages/Dashboard';
