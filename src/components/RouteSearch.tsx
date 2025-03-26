@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, ArrowRight, Heart, Star, MapPin, Clock, Route, CornerDownRight, ChevronRight, Bus } from 'lucide-react';
 import { useBus } from '../context/BusContext';
@@ -36,9 +37,11 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   const toRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
-  const allStops = [...new Set(busRoutes.flatMap(route => route.stops))];
+  // Make sure we have a fallback array for allStops
+  const allStops = busRoutes ? [...new Set(busRoutes.flatMap(route => route.stops))] : [];
 
   const getRandomSuggestions = () => {
+    if (!allStops || allStops.length === 0) return [];
     if (allStops.length <= 5) return allStops;
     
     const randomStops: string[] = [];
@@ -78,7 +81,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   }, []);
 
   useEffect(() => {
-    if (from) {
+    if (from && allStops && allStops.length > 0) {
       const normalizedFrom = from.toLowerCase();
       const suggestions = allStops.filter(stop => {
         const stopLower = stop.toLowerCase();
@@ -94,10 +97,10 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       const randomSuggestions = getRandomSuggestions();
       setFromSuggestions(randomSuggestions);
     }
-  }, [from, busRoutes]);
+  }, [from, busRoutes, allStops]);
 
   useEffect(() => {
-    if (to) {
+    if (to && allStops && allStops.length > 0) {
       const normalizedTo = to.toLowerCase();
       const suggestions = allStops.filter(stop => {
         const stopLower = stop.toLowerCase();
@@ -113,7 +116,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       const randomSuggestions = getRandomSuggestions();
       setToSuggestions(randomSuggestions);
     }
-  }, [to, busRoutes]);
+  }, [to, busRoutes, allStops]);
 
   const handleSearch = () => {
     if (!from || !to) return;
@@ -156,7 +159,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     }
   };
 
-  const isAlreadyFavorite = favoriteRoutes.some(
+  const isAlreadyFavorite = favoriteRoutes && favoriteRoutes.some(
     route => route.from === from && route.to === to
   );
 
@@ -193,7 +196,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
                 <div className="h-1.5 w-1.5 rounded-full bg-bus-primary animate-ping"></div>
               </div>
             </div>
-            {showFromSuggestions && fromSuggestions.length > 0 && (
+            {showFromSuggestions && fromSuggestions && fromSuggestions.length > 0 && (
               <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
                 {fromSuggestions.map((suggestion, index) => (
                   <div 
@@ -236,7 +239,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
                 <div className="h-1.5 w-1.5 rounded-full bg-bus-accent animate-ping"></div>
               </div>
             </div>
-            {showToSuggestions && toSuggestions.length > 0 && (
+            {showToSuggestions && toSuggestions && toSuggestions.length > 0 && (
               <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
                 {toSuggestions.map((suggestion, index) => (
                   <div 
@@ -284,7 +287,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
         {loading && <LoadingAnimation />}
       </div>
       
-      {hasSearched && !loading && searchResults.length > 0 && (
+      {hasSearched && !loading && searchResults && searchResults.length > 0 && (
         <div className="mt-6 sm:mt-8 animate-fade-in" ref={resultRef}>
           <h3 className="text-xl font-semibold mb-4 text-gray-800 flex items-center gap-2">
             <Route className="h-5 w-5 text-bus-primary" />
@@ -337,7 +340,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
                     </div>
                     
                     <div className="space-y-3">
-                      {route.segments.map((segment: any, segIndex: number) => (
+                      {route.segments && route.segments.map((segment: any, segIndex: number) => (
                         <div key={segIndex} className="flex items-start gap-3">
                           <div className="p-1.5 rounded-full bg-bus-primary/10 mt-0.5">
                             <Bus className="h-4 w-4 text-bus-primary" />
