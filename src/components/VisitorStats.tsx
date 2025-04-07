@@ -2,10 +2,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  LineChart, Line
+  LineChart, Line, PieChart, Pie, Cell
 } from 'recharts';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-import { Activity, Users, Calendar, CalendarDays } from 'lucide-react';
+import { Activity, Users, Calendar, CalendarDays, Map, Globe, MapPin } from 'lucide-react';
 import { 
   Table, TableBody, TableCell, TableHead, TableHeader, 
   TableRow 
@@ -37,11 +37,36 @@ const mockPopularRoutes = [
   { id: 5, route: 'Business District', visits: 112, change: '+5%' }
 ];
 
+// IP-based visitor location data (would come from real analytics in production)
+const mockLocationData = [
+  { country: 'United States', visitors: 482, percentage: 38.7 },
+  { country: 'United Kingdom', visitors: 157, percentage: 12.6 },
+  { country: 'Germany', visitors: 134, percentage: 10.7 },
+  { country: 'Canada', visitors: 109, percentage: 8.7 },
+  { country: 'Australia', visitors: 97, percentage: 7.8 },
+  { country: 'Japan', visitors: 89, percentage: 7.1 },
+  { country: 'Other', visitors: 179, percentage: 14.4 }
+];
+
+// City-level visitor data 
+const mockCityData = [
+  { name: 'New York', value: 120 },
+  { name: 'London', value: 85 },
+  { name: 'Berlin', value: 74 },
+  { name: 'Tokyo', value: 56 },
+  { name: 'Sydney', value: 42 },
+  { name: 'Toronto', value: 38 },
+  { name: 'Paris', value: 35 },
+];
+
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658'];
+
 const VisitorStats = () => {
   const [currentVisitors, setCurrentVisitors] = useState(28);
   const [totalVisits, setTotalVisits] = useState(12467);
   const [timeframe, setTimeframe] = useState('weekly');
   const [chartData, setChartData] = useState(mockWeeklyData);
+  const [locationView, setLocationView] = useState('country');
   
   // Simulate live visitors changing
   useEffect(() => {
@@ -146,6 +171,99 @@ const VisitorStats = () => {
               </LineChart>
             )}
           </ResponsiveContainer>
+        </div>
+      </div>
+      
+      {/* Visitor Locations - NEW SECTION */}
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-gray-200">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-medium text-gray-900 flex items-center">
+              <Globe className="h-5 w-5 text-bus-primary mr-2" />
+              Visitor Locations
+            </h3>
+            
+            <RadioGroup 
+              value={locationView}
+              onValueChange={setLocationView}
+              className="flex gap-3"
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="country" id="country" />
+                <label htmlFor="country" className="flex items-center text-sm font-medium">
+                  <Globe className="h-4 w-4 mr-1" />
+                  Countries
+                </label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="city" id="city" />
+                <label htmlFor="city" className="flex items-center text-sm font-medium">
+                  <MapPin className="h-4 w-4 mr-1" />
+                  Cities
+                </label>
+              </div>
+            </RadioGroup>
+          </div>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2">
+          <div className="p-4 border-r border-gray-100">
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={locationView === 'country' ? mockLocationData : mockCityData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey={locationView === 'country' ? "visitors" : "value"}
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  >
+                    {(locationView === 'country' ? mockLocationData : mockCityData).map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+          
+          <div className="p-4">
+            <h4 className="text-sm font-medium text-gray-700 mb-3">
+              {locationView === 'country' ? 'Top Countries' : 'Top Cities'}
+            </h4>
+            <div className="space-y-2">
+              {(locationView === 'country' ? mockLocationData : mockCityData).map((location, index) => (
+                <div key={index} className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <div 
+                      className="w-3 h-3 rounded-full mr-2" 
+                      style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                    ></div>
+                    <span className="text-sm text-gray-600">
+                      {locationView === 'country' ? location.country : location.name}
+                    </span>
+                  </div>
+                  <div className="text-sm font-medium">
+                    {locationView === 'country' 
+                      ? `${location.visitors} (${location.percentage}%)`
+                      : location.value
+                    }
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              <div className="text-xs text-gray-500">
+                <p className="flex items-center"><MapPin className="h-3 w-3 mr-1" /> IP-based geolocation</p>
+                <p className="mt-1">Data collected from visitor IP addresses. This provides accurate insights into your app's global reach.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       
