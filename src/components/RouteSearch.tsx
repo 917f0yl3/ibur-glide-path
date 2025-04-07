@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, ArrowRight, Heart, Star } from 'lucide-react';
 import { useBus } from '../context/BusContext';
@@ -35,10 +36,13 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   const resultRef = useRef<HTMLDivElement>(null);
 
   // Extract all unique stops from all routes
-  const allStops = [...new Set(busRoutes.flatMap(route => route.stops))];
+  const allStops = Array.isArray(busRoutes) 
+    ? [...new Set(busRoutes.flatMap(route => route.stops))]
+    : [];
 
   // Generate exactly 5 random suggestions
   const getRandomSuggestions = () => {
+    if (!allStops || allStops.length === 0) return [];
     if (allStops.length <= 5) return allStops;
     
     const randomStops: string[] = [];
@@ -80,7 +84,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
 
   // Handle from suggestions with dependency array to prevent infinite loop
   useEffect(() => {
-    if (from) {
+    if (from && allStops && allStops.length > 0) {
       const normalizedFrom = from.toLowerCase();
       const suggestions = allStops.filter(stop => {
         const stopLower = stop.toLowerCase();
@@ -93,16 +97,18 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       }).slice(0, 5); // Limit to exactly 5 suggestions
       
       setFromSuggestions(suggestions);
-    } else {
+    } else if (allStops && allStops.length > 0) {
       // Show exactly 5 random suggestions when field is empty
       const randomSuggestions = getRandomSuggestions();
       setFromSuggestions(randomSuggestions);
+    } else {
+      setFromSuggestions([]);
     }
-  }, [from, busRoutes]); // Only depend on from and busRoutes, not allStops
+  }, [from, busRoutes, allStops]); // Add allStops to dependency array
 
   // Handle to suggestions with proper dependency array
   useEffect(() => {
-    if (to) {
+    if (to && allStops && allStops.length > 0) {
       const normalizedTo = to.toLowerCase();
       const suggestions = allStops.filter(stop => {
         const stopLower = stop.toLowerCase();
@@ -115,12 +121,14 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       }).slice(0, 5); // Limit to exactly 5 suggestions
       
       setToSuggestions(suggestions);
-    } else {
+    } else if (allStops && allStops.length > 0) {
       // Show exactly 5 random suggestions when field is empty
       const randomSuggestions = getRandomSuggestions();
       setToSuggestions(randomSuggestions);
+    } else {
+      setToSuggestions([]);
     }
-  }, [to, busRoutes]); // Only depend on to and busRoutes, not allStops
+  }, [to, busRoutes, allStops]); // Add allStops to dependency array
 
   const handleSearch = () => {
     if (!from || !to) return;
@@ -137,9 +145,9 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       const allRoutes = findAllRoutes(from, to);
       
       // Filter to show only the top 2 routes (most relevant/shortest)
-      const filteredRoutes = allRoutes.length > 2 
+      const filteredRoutes = allRoutes && allRoutes.length > 2 
         ? allRoutes.slice(0, 2) // Just take the top 2 (already sorted by stops)
-        : allRoutes;
+        : allRoutes || [];
       
       if (filteredRoutes.length > 0) {
         setSearchResults(filteredRoutes);
@@ -166,7 +174,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     }
   };
   
-  const isAlreadyFavorite = favoriteRoutes.some(
+  const isAlreadyFavorite = favoriteRoutes && favoriteRoutes.some(
     route => route.from === from && route.to === to
   );
 
@@ -199,7 +207,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
                 <div className="h-1.5 w-1.5 rounded-full bg-bus-primary animate-ping"></div>
               </div>
             </div>
-            {showFromSuggestions && fromSuggestions.length > 0 && (
+            {showFromSuggestions && fromSuggestions && fromSuggestions.length > 0 && (
               <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
                 {fromSuggestions.map((suggestion, index) => (
                   <div 
@@ -242,7 +250,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
                 <div className="h-1.5 w-1.5 rounded-full bg-bus-accent animate-ping"></div>
               </div>
             </div>
-            {showToSuggestions && toSuggestions.length > 0 && (
+            {showToSuggestions && toSuggestions && toSuggestions.length > 0 && (
               <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
                 {toSuggestions.map((suggestion, index) => (
                   <div 
@@ -290,7 +298,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
         {loading && <LoadingAnimation />}
       </div>
       
-      {hasSearched && !loading && searchResults.length > 0 && (
+      {hasSearched && !loading && searchResults && searchResults.length > 0 && (
         <div className="mt-8 animate-fade-in" ref={resultRef}>
           <RouteDisplay results={searchResults} from={from} to={to} />
         </div>
