@@ -31,6 +31,8 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   const [showToSuggestions, setShowToSuggestions] = useState(false);
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
+  const [randomFromSuggestions, setRandomFromSuggestions] = useState<string[]>([]);
+  const [randomToSuggestions, setRandomToSuggestions] = useState<string[]>([]);
   const fromRef = useRef<HTMLDivElement>(null);
   const toRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -59,6 +61,14 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     return randomStops;
   };
 
+  // Generate random suggestions only once when component mounts
+  useEffect(() => {
+    if (allStops && allStops.length > 0) {
+      setRandomFromSuggestions(getRandomSuggestions());
+      setRandomToSuggestions(getRandomSuggestions());
+    }
+  }, [busRoutes]);
+
   // Auto search if both initial values are provided
   useEffect(() => {
     if (initialFrom && initialTo && !hasSearched) {
@@ -82,7 +92,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     };
   }, []);
 
-  // Handle from suggestions with dependency array to prevent infinite loop
+  // Handle from suggestions only when input changes (not on every render)
   useEffect(() => {
     if (from && allStops && allStops.length > 0) {
       const normalizedFrom = from.toLowerCase();
@@ -97,16 +107,13 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       }).slice(0, 5); // Limit to exactly 5 suggestions
       
       setFromSuggestions(suggestions);
-    } else if (allStops && allStops.length > 0) {
-      // Show exactly 5 random suggestions when field is empty
-      const randomSuggestions = getRandomSuggestions();
-      setFromSuggestions(randomSuggestions);
     } else {
-      setFromSuggestions([]);
+      // Use pre-generated random suggestions when field is empty
+      setFromSuggestions(randomFromSuggestions);
     }
-  }, [from, busRoutes, allStops]); // Add allStops to dependency array
+  }, [from, randomFromSuggestions]); // Remove busRoutes and allStops to prevent loops
 
-  // Handle to suggestions with proper dependency array
+  // Handle to suggestions with simplified dependency array
   useEffect(() => {
     if (to && allStops && allStops.length > 0) {
       const normalizedTo = to.toLowerCase();
@@ -121,14 +128,21 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       }).slice(0, 5); // Limit to exactly 5 suggestions
       
       setToSuggestions(suggestions);
-    } else if (allStops && allStops.length > 0) {
-      // Show exactly 5 random suggestions when field is empty
-      const randomSuggestions = getRandomSuggestions();
-      setToSuggestions(randomSuggestions);
     } else {
-      setToSuggestions([]);
+      // Use pre-generated random suggestions when field is empty
+      setToSuggestions(randomToSuggestions);
     }
-  }, [to, busRoutes, allStops]); // Add allStops to dependency array
+  }, [to, randomToSuggestions]); // Remove busRoutes and allStops to prevent loops
+
+  const handleFromFocus = () => {
+    setShowFromSuggestions(true);
+    // We're using the pre-generated random suggestions, so no need to regenerate here
+  };
+
+  const handleToFocus = () => {
+    setShowToSuggestions(true);
+    // We're using the pre-generated random suggestions, so no need to regenerate here
+  };
 
   const handleSearch = () => {
     if (!from || !to) return;
@@ -199,7 +213,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
                 type="text"
                 value={from}
                 onChange={e => setFrom(e.target.value)}
-                onFocus={() => setShowFromSuggestions(true)}
+                onFocus={handleFromFocus}
                 placeholder="Enter starting point"
                 className="w-full transition-all duration-300 bg-white bg-opacity-70 backdrop-blur-sm border-gray-300 focus:border-bus-primary focus:ring focus:ring-bus-primary focus:ring-opacity-50 hover:border-bus-light rounded-lg"
               />
@@ -242,7 +256,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
                 type="text"
                 value={to}
                 onChange={e => setTo(e.target.value)}
-                onFocus={() => setShowToSuggestions(true)}
+                onFocus={handleToFocus}
                 placeholder="Enter destination"
                 className="w-full transition-all duration-300 bg-white bg-opacity-70 backdrop-blur-sm border-gray-300 focus:border-bus-primary focus:ring focus:ring-bus-primary focus:ring-opacity-50 hover:border-bus-light rounded-lg"
               />
