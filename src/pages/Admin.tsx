@@ -7,7 +7,7 @@ import ThemeEditor from '../components/ThemeEditor';
 import LoadingAnimation from '../components/LoadingAnimation';
 import PagePreview from '../components/PagePreview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { DatabaseZap, Palette, Sliders, Info, Layout, User } from 'lucide-react';
+import { DatabaseZap, Palette, Sliders, Info, Layout, User, Activity } from 'lucide-react';
 import { useTheme } from '../hooks/use-theme';
 import MobileNavbar from '../components/MobileNavbar';
 import AdminAccount from '../components/AdminAccount';

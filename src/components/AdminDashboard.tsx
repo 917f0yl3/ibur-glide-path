@@ -2,15 +2,16 @@
 import React, { useState } from 'react';
 import { 
   BusFront, PlusCircle, Info, Save, Trash2, AlertCircle, Edit,
-  Check, X, ArrowLeft, LogOut
+  Check, X, ArrowLeft, LogOut, Activity, Users
 } from 'lucide-react';
 import { useBus } from '../context/BusContext';
+import VisitorStats from './VisitorStats';
 
 interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-type TabType = 'routes' | 'news';
+type TabType = 'routes' | 'news' | 'stats';
 
 const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const { 
@@ -23,7 +24,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     deleteNewsUpdate
   } = useBus();
   
-  const [activeTab, setActiveTab] = useState<TabType>('routes');
+  const [activeTab, setActiveTab] = useState<TabType>('stats');
   
   // Route management state
   const [isAddingRoute, setIsAddingRoute] = useState(false);
@@ -154,10 +155,21 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           </button>
         </div>
         
-        <div className="flex border-b border-gray-200 mb-6">
+        <div className="flex border-b border-gray-200 mb-6 overflow-x-auto">
+          <button
+            onClick={() => setActiveTab('stats')}
+            className={`flex items-center gap-2 px-4 py-2 font-medium text-sm -mb-px whitespace-nowrap ${
+              activeTab === 'stats'
+                ? 'text-bus-primary border-b-2 border-bus-primary'
+                : 'text-gray-600 hover:text-gray-800'
+            }`}
+          >
+            <Activity className="h-4 w-4" />
+            Visitor Statistics
+          </button>
           <button
             onClick={() => setActiveTab('routes')}
-            className={`flex items-center gap-2 px-4 py-2 font-medium text-sm -mb-px ${
+            className={`flex items-center gap-2 px-4 py-2 font-medium text-sm -mb-px whitespace-nowrap ${
               activeTab === 'routes'
                 ? 'text-bus-primary border-b-2 border-bus-primary'
                 : 'text-gray-600 hover:text-gray-800'
@@ -168,7 +180,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           </button>
           <button
             onClick={() => setActiveTab('news')}
-            className={`flex items-center gap-2 px-4 py-2 font-medium text-sm -mb-px ${
+            className={`flex items-center gap-2 px-4 py-2 font-medium text-sm -mb-px whitespace-nowrap ${
               activeTab === 'news'
                 ? 'text-bus-primary border-b-2 border-bus-primary'
                 : 'text-gray-600 hover:text-gray-800'
@@ -178,6 +190,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             News & Announcements
           </button>
         </div>
+        
+        {activeTab === 'stats' && (
+          <VisitorStats />
+        )}
         
         {activeTab === 'routes' && (
           <div className="space-y-6">
