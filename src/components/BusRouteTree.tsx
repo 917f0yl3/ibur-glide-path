@@ -127,9 +127,9 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
                         : 'text-red-800 bg-red-100 px-2 py-1 rounded inline-block'
                       : isVersion2 ? 'text-white/90' : 'text-gray-700'
                 }`}>
+                  {index === 0 && <span className="mr-2 text-xs font-bold">FROM</span>}
+                  {index === route.stops.length - 1 && <span className="mr-2 text-xs font-bold">TO</span>}
                   {stop}
-                  {index === 0 && <span className="ml-2 text-xs font-bold">FROM</span>}
-                  {index === route.stops.length - 1 && <span className="ml-2 text-xs font-bold">TO</span>}
                 </p>
                 <p className={`text-sm ${isVersion2 ? 'text-white/60' : 'text-gray-500'} mt-1 flex items-center`}>
                   {index === 0 

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, ArrowRight, Heart, Star } from 'lucide-react';
 import { useBus } from '../context/BusContext';
@@ -37,7 +36,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   const toRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
-  // Extract all unique stops from all routes
+  // Extract all unique stops from all routes - do this whenever busRoutes changes
   const allStops = Array.isArray(busRoutes) 
     ? [...new Set(busRoutes.flatMap(route => route.stops))]
     : [];
@@ -61,7 +60,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     return randomStops;
   };
 
-  // Generate random suggestions only once when component mounts
+  // Regenerate random suggestions whenever busRoutes changes
   useEffect(() => {
     if (allStops && allStops.length > 0) {
       setRandomFromSuggestions(getRandomSuggestions());
@@ -92,7 +91,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     };
   }, []);
 
-  // Handle from suggestions only when input changes (not on every render)
+  // Handle from suggestions whenever allStops changes (to pick up new routes)
   useEffect(() => {
     if (from && allStops && allStops.length > 0) {
       const normalizedFrom = from.toLowerCase();
@@ -111,9 +110,9 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       // Use pre-generated random suggestions when field is empty
       setFromSuggestions(randomFromSuggestions);
     }
-  }, [from, randomFromSuggestions]); // Remove busRoutes and allStops to prevent loops
+  }, [from, allStops, randomFromSuggestions]);
 
-  // Handle to suggestions with simplified dependency array
+  // Handle to suggestions whenever allStops changes (to pick up new routes)
   useEffect(() => {
     if (to && allStops && allStops.length > 0) {
       const normalizedTo = to.toLowerCase();
@@ -132,16 +131,14 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       // Use pre-generated random suggestions when field is empty
       setToSuggestions(randomToSuggestions);
     }
-  }, [to, randomToSuggestions]); // Remove busRoutes and allStops to prevent loops
+  }, [to, allStops, randomToSuggestions]);
 
   const handleFromFocus = () => {
     setShowFromSuggestions(true);
-    // We're using the pre-generated random suggestions, so no need to regenerate here
   };
 
   const handleToFocus = () => {
     setShowToSuggestions(true);
-    // We're using the pre-generated random suggestions, so no need to regenerate here
   };
 
   const handleSearch = () => {

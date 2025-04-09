@@ -19,6 +19,7 @@ const SingleBusSearch: React.FC = () => {
   const { isVersion2 } = useTheme();
   const isMobile = useIsMobile();
 
+  // Force refresh filteredRoutes when busRoutes changes
   useEffect(() => {
     if (searchTerm) {
       const filtered = busRoutes.filter(route => 

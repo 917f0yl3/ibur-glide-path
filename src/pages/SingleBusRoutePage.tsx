@@ -6,10 +6,12 @@ import LoadingAnimation from '../components/LoadingAnimation';
 import MobileNavbar from '../components/MobileNavbar';
 import { useIsMobile } from '../hooks/use-mobile';
 import { Bus } from 'lucide-react';
+import { useBus } from '../context/BusContext';
 
 const SingleBusRoutePage = () => {
   const [loading, setLoading] = useState(true);
   const isMobile = useIsMobile();
+  const { busRoutes } = useBus();
 
   useEffect(() => {
     // Simulate loading
