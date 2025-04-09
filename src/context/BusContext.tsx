@@ -8,7 +8,7 @@ export type BusRoute = {
   name: string;
   stops: BusStop[];
   isActive?: boolean;
-  status?: 'active' | 'unavailable' | 'suspended';
+  status?: 'active' | 'trial' | 'unavailable' | 'suspended';
 };
 
 export type RouteResult = {
