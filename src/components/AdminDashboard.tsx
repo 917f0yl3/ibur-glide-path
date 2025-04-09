@@ -1,11 +1,11 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   BusFront, PlusCircle, Info, Save, Trash2, AlertCircle, Edit,
   Check, X, ArrowLeft, LogOut, Activity, Users
 } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 import VisitorStats from './VisitorStats';
+import { useToast } from './ui/use-toast';
 
 interface AdminDashboardProps {
   onLogout: () => void;
@@ -14,6 +14,7 @@ interface AdminDashboardProps {
 type TabType = 'routes' | 'news' | 'stats';
 
 const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
+  const { toast } = useToast();
   const { 
     busRoutes, 
     newsUpdates, 
@@ -37,39 +38,117 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [isAddingNews, setIsAddingNews] = useState(false);
   const [newNewsMessage, setNewNewsMessage] = useState('');
   const [isUrgent, setIsUrgent] = useState(false);
+  
+  // Keep track of dashboard data changes
+  const [dataVersion, setDataVersion] = useState(0);
+  
+  // Poll for data updates
+  useEffect(() => {
+    // Update data every 10 seconds to ensure real-time changes
+    const intervalId = setInterval(() => {
+      setDataVersion(prev => prev + 1);
+    }, 10000);
+    
+    return () => clearInterval(intervalId);
+  }, []);
 
   const handleAddRoute = () => {
-    if (!newRouteName || !newRouteStops) return;
+    if (!newRouteName || !newRouteStops) {
+      toast({
+        title: "Validation Error",
+        description: "Route name and stops are required",
+        variant: "destructive"
+      });
+      return;
+    }
     
     const stops = newRouteStops.split('\n').map(stop => stop.trim()).filter(Boolean);
     
-    addBusRoute({
-      name: newRouteName,
-      stops: stops,
-      isActive: true,
-      status: newRouteStatus
-    });
-    
-    resetRouteForm();
+    try {
+      addBusRoute({
+        name: newRouteName,
+        stops: stops,
+        isActive: true,
+        status: newRouteStatus
+      });
+      
+      toast({
+        title: "Route Added",
+        description: `Route ${newRouteName} has been added successfully`,
+        variant: "default"
+      });
+      
+      resetRouteForm();
+      
+      // Increment data version to trigger refresh
+      setDataVersion(prev => prev + 1);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add route. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleUpdateRoute = () => {
-    if (!editingRouteId || !newRouteName || !newRouteStops) return;
+    if (!editingRouteId || !newRouteName || !newRouteStops) {
+      toast({
+        title: "Validation Error",
+        description: "Route name and stops are required",
+        variant: "destructive"
+      });
+      return;
+    }
     
     const stops = newRouteStops.split('\n').map(stop => stop.trim()).filter(Boolean);
     
-    updateBusRoute(editingRouteId, {
-      name: newRouteName,
-      stops: stops,
-      status: newRouteStatus
-    });
-    
-    resetRouteForm();
+    try {
+      updateBusRoute(editingRouteId, {
+        name: newRouteName,
+        stops: stops,
+        status: newRouteStatus
+      });
+      
+      toast({
+        title: "Route Updated",
+        description: `Route ${newRouteName} has been updated successfully`,
+        variant: "default"
+      });
+      
+      resetRouteForm();
+      
+      // Increment data version to trigger refresh
+      setDataVersion(prev => prev + 1);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update route. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleDeleteRoute = (routeId: string) => {
     if (window.confirm('Are you sure you want to delete this route?')) {
-      deleteBusRoute(routeId);
+      try {
+        deleteBusRoute(routeId);
+        
+        toast({
+          title: "Route Deleted",
+          description: "The route has been deleted successfully",
+          variant: "default"
+        });
+        
+        // Increment data version to trigger refresh
+        setDataVersion(prev => prev + 1);
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to delete route. Please try again.",
+          variant: "destructive"
+        });
+      }
     }
   };
 
@@ -93,18 +172,59 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   };
 
   const handleToggleRouteStatus = (routeId: string, currentStatus: boolean | undefined) => {
-    updateBusRoute(routeId, { isActive: !currentStatus });
+    try {
+      updateBusRoute(routeId, { isActive: !currentStatus });
+      
+      toast({
+        title: "Status Updated",
+        description: `Route status changed to ${!currentStatus ? 'active' : 'inactive'}`,
+        variant: "default"
+      });
+      
+      // Increment data version to trigger refresh
+      setDataVersion(prev => prev + 1);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update route status. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleAddNews = () => {
-    if (!newNewsMessage) return;
+    if (!newNewsMessage) {
+      toast({
+        title: "Validation Error",
+        description: "Announcement message is required",
+        variant: "destructive"
+      });
+      return;
+    }
     
-    addNewsUpdate({
-      message: newNewsMessage,
-      isUrgent: isUrgent
-    });
-    
-    resetNewsForm();
+    try {
+      addNewsUpdate({
+        message: newNewsMessage,
+        isUrgent: isUrgent
+      });
+      
+      toast({
+        title: "Announcement Added",
+        description: "The announcement has been published successfully",
+        variant: "default"
+      });
+      
+      resetNewsForm();
+      
+      // Increment data version to trigger refresh
+      setDataVersion(prev => prev + 1);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to publish announcement. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const resetNewsForm = () => {
@@ -115,7 +235,24 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
   const handleDeleteNews = (newsId: string) => {
     if (window.confirm('Are you sure you want to delete this announcement?')) {
-      deleteNewsUpdate(newsId);
+      try {
+        deleteNewsUpdate(newsId);
+        
+        toast({
+          title: "Announcement Deleted",
+          description: "The announcement has been deleted successfully",
+          variant: "default"
+        });
+        
+        // Increment data version to trigger refresh
+        setDataVersion(prev => prev + 1);
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to delete announcement. Please try again.",
+          variant: "destructive"
+        });
+      }
     }
   };
 
@@ -140,6 +277,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         return 'bg-gray-100 text-gray-800 hover:bg-gray-200';
     }
   };
+
+  // Force refresh when changing tabs
+  useEffect(() => {
+    setDataVersion(prev => prev + 1);
+  }, [activeTab]);
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4">
@@ -192,7 +334,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         </div>
         
         {activeTab === 'stats' && (
-          <VisitorStats />
+          <VisitorStats key={`stats-${dataVersion}`} />
         )}
         
         {activeTab === 'routes' && (

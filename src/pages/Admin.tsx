@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from '../components/Navbar';
 import AdminLogin from '../components/AdminLogin';
 import AdminDashboard from '../components/AdminDashboard';
@@ -11,15 +11,19 @@ import { DatabaseZap, Palette, Sliders, Info, Layout, User, Activity } from 'luc
 import { useTheme } from '../hooks/use-theme';
 import MobileNavbar from '../components/MobileNavbar';
 import AdminAccount from '../components/AdminAccount';
+import { useToast } from '../components/ui/use-toast';
 
 const Admin = () => {
+  const { toast } = useToast();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedPage, setSelectedPage] = useState('home');
   const [showAccountSettings, setShowAccountSettings] = useState(false);
+  const [adminDataVersion, setAdminDataVersion] = useState(0);
   const { isVersion2 } = useTheme();
 
+  // Check authentication status and load initial data
   useEffect(() => {
     // Check if the user is already authenticated
     const isAdmin = localStorage.getItem('busApp_adminAuthenticated') === 'true';
@@ -29,15 +33,45 @@ const Admin = () => {
     setTimeout(() => {
       setLoading(false);
     }, 800);
+    
+    // Set up polling for real-time updates
+    const updateInterval = setInterval(() => {
+      // Only increment data version if admin is authenticated
+      if (isAdmin) {
+        setAdminDataVersion(prev => prev + 1);
+      }
+    }, 15000); // Every 15 seconds to avoid excessive updates
+    
+    return () => clearInterval(updateInterval);
+  }, []);
+
+  // Handle tab changes with data refresh
+  const handleTabChange = useCallback((value: string) => {
+    setActiveTab(value);
+    // Increment data version to trigger refresh
+    setAdminDataVersion(prev => prev + 1);
   }, []);
 
   const handleLogin = () => {
     setIsAuthenticated(true);
+    localStorage.setItem('busApp_adminAuthenticated', 'true');
+    toast({
+      title: "Login Successful",
+      description: "Welcome to the Admin Dashboard",
+      variant: "default",
+    });
+    // Force data refresh on login
+    setAdminDataVersion(prev => prev + 1);
   };
 
   const handleLogout = () => {
     localStorage.removeItem('busApp_adminAuthenticated');
     setIsAuthenticated(false);
+    toast({
+      title: "Logged Out",
+      description: "You have been successfully logged out",
+      variant: "default",
+    });
   };
 
   if (loading) {
@@ -57,7 +91,7 @@ const Admin = () => {
               <Tabs 
                 defaultValue="dashboard" 
                 value={activeTab} 
-                onValueChange={setActiveTab}
+                onValueChange={handleTabChange}
                 className="w-full"
               >
                 <div className={`glass-container p-4 mb-6 ${isVersion2 ? 'glass-modern' : ''}`}>
@@ -108,7 +142,10 @@ const Admin = () => {
                 </div>
                 
                 <TabsContent value="dashboard">
-                  <AdminDashboard onLogout={handleLogout} />
+                  <AdminDashboard 
+                    onLogout={handleLogout} 
+                    key={`admin-dashboard-${adminDataVersion}`} 
+                  />
                 </TabsContent>
                 
                 <TabsContent value="pages">
@@ -136,12 +173,17 @@ const Admin = () => {
                       </div>
                     </div>
                     
-                    <PagePreview pageName={selectedPage} />
+                    <PagePreview 
+                      pageName={selectedPage} 
+                      key={`page-preview-${selectedPage}-${adminDataVersion}`} 
+                    />
                   </div>
                 </TabsContent>
                 
                 <TabsContent value="theme">
-                  <ThemeEditor />
+                  <ThemeEditor 
+                    key={`theme-editor-${adminDataVersion}`} 
+                  />
                 </TabsContent>
                 
                 <TabsContent value="documentation">
