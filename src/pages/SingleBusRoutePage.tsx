@@ -7,36 +7,57 @@ import MobileNavbar from '../components/MobileNavbar';
 import { useIsMobile } from '../hooks/use-mobile';
 import { Bus } from 'lucide-react';
 import { useBus } from '../context/BusContext';
+import { useToast } from '../components/ui/use-toast';
 
 const SingleBusRoutePage = () => {
   const [loading, setLoading] = useState(true);
   const isMobile = useIsMobile();
   const { busRoutes } = useBus();
+  const { toast } = useToast();
+  const [visitorLocation, setVisitorLocation] = useState<string | null>(null);
 
   // Record visitor data
   useEffect(() => {
     // Get visitor location information
     const recordVisit = async () => {
       try {
-        // Simple IP geolocation tracking (this would normally go through a backend)
-        const response = await fetch('https://ipapi.co/json/');
-        const data = await response.json();
+        // Use a more reliable way to get location info that works in all environments
+        let locationInfo = "Unknown";
+        
+        try {
+          // Try IP geolocation via a more reliable service
+          const response = await fetch('https://api.ipify.org?format=json');
+          const data = await response.json();
+          locationInfo = `IP: ${data.ip}`;
+        } catch (ipError) {
+          console.log('IP lookup failed, using fallback');
+          // Fallback to browser's navigator.language if available
+          if (navigator.language) {
+            locationInfo = `Browser locale: ${navigator.language}`;
+          }
+        }
         
         // Store visitor data in localStorage for demonstration purposes
-        // In a real app, this would be sent to backend API
         const visitorData = {
           page: 'single-bus',
           timestamp: new Date().toISOString(),
-          ip: data.ip,
-          city: data.city || 'Unknown',
-          region: data.region || 'Unknown',
-          country: data.country_name || 'Unknown'
+          location: locationInfo
         };
+        
+        // Set visitor location for display
+        setVisitorLocation(locationInfo);
         
         // Store visitor data
         const existingVisits = JSON.parse(localStorage.getItem('busApp_visits') || '[]');
         existingVisits.push(visitorData);
         localStorage.setItem('busApp_visits', JSON.stringify(existingVisits));
+        
+        // Show toast notification for visitor tracking
+        toast({
+          title: "Location detected",
+          description: `Your visit from ${locationInfo} has been recorded`,
+          variant: "default",
+        });
         
         console.log('Visit recorded:', visitorData);
       } catch (error) {
@@ -45,7 +66,7 @@ const SingleBusRoutePage = () => {
     };
     
     recordVisit();
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     // Simulate loading
