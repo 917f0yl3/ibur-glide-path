@@ -25,14 +25,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     deleteNewsUpdate
   } = useBus();
   
-  const [activeTab, setActiveTab] = useState<TabType>('stats');
+  const [activeTab, setActiveTab] = useState<TabType>('routes');
   
   // Route management state
   const [isAddingRoute, setIsAddingRoute] = useState(false);
   const [editingRouteId, setEditingRouteId] = useState<string | null>(null);
   const [newRouteName, setNewRouteName] = useState('');
   const [newRouteStops, setNewRouteStops] = useState('');
-  const [newRouteStatus, setNewRouteStatus] = useState<'active' | 'unavailable' | 'suspended'>('active');
+  const [newRouteStatus, setNewRouteStatus] = useState<'active' | 'trial' | 'unavailable' | 'suspended'>('active');
   
   // News management state
   const [isAddingNews, setIsAddingNews] = useState(false);
@@ -269,6 +269,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     switch (status) {
       case 'active':
         return 'bg-green-100 text-green-800 hover:bg-green-200';
+      case 'trial':
+        return 'bg-blue-100 text-blue-800 hover:bg-blue-200';
       case 'unavailable':
         return 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200';
       case 'suspended':
@@ -375,10 +377,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                     <select
                       id="routeStatus"
                       value={newRouteStatus}
-                      onChange={(e) => setNewRouteStatus(e.target.value as 'active' | 'unavailable' | 'suspended')}
+                      onChange={(e) => setNewRouteStatus(e.target.value as 'active' | 'trial' | 'unavailable' | 'suspended')}
                       className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
                     >
                       <option value="active">Active</option>
+                      <option value="trial">Trial</option>
                       <option value="unavailable">Temporarily Unavailable</option>
                       <option value="suspended">Suspended</option>
                     </select>
@@ -490,6 +493,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                           {route.status && (
                             <span className={`ml-2 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${getStatusBadgeClass(route.status)}`}>
                               {route.status === 'active' ? 'Active' : 
+                               route.status === 'trial' ? 'Trial' : 
                                route.status === 'unavailable' ? 'Unavailable' : 'Suspended'}
                             </span>
                           )}

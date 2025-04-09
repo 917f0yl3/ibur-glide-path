@@ -13,6 +13,40 @@ const SingleBusRoutePage = () => {
   const isMobile = useIsMobile();
   const { busRoutes } = useBus();
 
+  // Record visitor data
+  useEffect(() => {
+    // Get visitor location information
+    const recordVisit = async () => {
+      try {
+        // Simple IP geolocation tracking (this would normally go through a backend)
+        const response = await fetch('https://ipapi.co/json/');
+        const data = await response.json();
+        
+        // Store visitor data in localStorage for demonstration purposes
+        // In a real app, this would be sent to backend API
+        const visitorData = {
+          page: 'single-bus',
+          timestamp: new Date().toISOString(),
+          ip: data.ip,
+          city: data.city || 'Unknown',
+          region: data.region || 'Unknown',
+          country: data.country_name || 'Unknown'
+        };
+        
+        // Store visitor data
+        const existingVisits = JSON.parse(localStorage.getItem('busApp_visits') || '[]');
+        existingVisits.push(visitorData);
+        localStorage.setItem('busApp_visits', JSON.stringify(existingVisits));
+        
+        console.log('Visit recorded:', visitorData);
+      } catch (error) {
+        console.error('Failed to record visitor data:', error);
+      }
+    };
+    
+    recordVisit();
+  }, []);
+
   useEffect(() => {
     // Simulate loading
     setTimeout(() => {

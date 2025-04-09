@@ -56,6 +56,8 @@ const SingleBusSearch: React.FC = () => {
     switch(route.status) {
       case 'active':
         return isVersion2 ? 'border-green-400 from-green-400/20 to-green-600/10' : 'border-green-300 bg-green-50';
+      case 'trial':
+        return isVersion2 ? 'border-blue-400 from-blue-400/20 to-blue-600/10' : 'border-blue-300 bg-blue-50';
       case 'unavailable':
         return isVersion2 ? 'border-yellow-400 from-yellow-400/20 to-yellow-600/10' : 'border-yellow-300 bg-yellow-50';
       case 'suspended':

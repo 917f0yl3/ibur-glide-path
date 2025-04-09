@@ -45,7 +45,7 @@ const Admin = () => {
     return () => clearInterval(updateInterval);
   }, []);
 
-  // Handle tab changes with data refresh
+  // Handle tab changes with data refresh, but don't force a tab switch
   const handleTabChange = useCallback((value: string) => {
     setActiveTab(value);
     // Increment data version to trigger refresh
