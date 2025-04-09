@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
@@ -11,6 +10,7 @@ import {
   TableRow 
 } from './ui/table';
 import { useToast } from './ui/use-toast';
+import { Badge } from './ui/badge';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658'];
 
@@ -26,27 +26,22 @@ const VisitorStats = () => {
   const [popularRoutes, setPopularRoutes] = useState<Array<{id: number; route: string; visits: number; change: string}>>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [statsUpdateCount, setStatsUpdateCount] = useState(0);
+  const [activeVisitorsData, setActiveVisitorsData] = useState<Array<{id: string; location: string; lastActive: string}>>([]);
   
-  // Enhanced fetch visitor stats function with real-time data
   const fetchVisitorStats = useCallback(async () => {
     setIsLoading(true);
     try {
-      // Use the browser's actual navigation performance data
       const pageEntries = performance.getEntriesByType('navigation');
       
-      // Get actual session data
       const sessionId = sessionStorage.getItem('sessionId') || generateSessionId();
       if (!sessionStorage.getItem('sessionId')) {
         sessionStorage.setItem('sessionId', sessionId);
       }
       
-      // Get actual page visits from storage with fallback to calculated value
       let actualPageVisits = parseInt(localStorage.getItem('pageVisits') || '0');
       if (actualPageVisits === 0) {
-        // First visit or no storage - use performance data
         if (pageEntries.length > 0) {
           const navigationTiming = pageEntries[0] as PerformanceNavigationTiming;
-          // Calculate a more realistic starting value based on load time
           const loadTime = navigationTiming.loadEventEnd - navigationTiming.startTime;
           actualPageVisits = Math.max(1, Math.floor(loadTime / 1000));
         } else {
@@ -54,25 +49,19 @@ const VisitorStats = () => {
         }
       }
       
-      // Increment for this view
       actualPageVisits++;
       localStorage.setItem('pageVisits', actualPageVisits.toString());
       setTotalVisits(actualPageVisits);
       
-      // For current visitors, use active sessions + real-time window.navigator data
       const activeSessions = calculateActiveVisitors();
       setCurrentVisitors(activeSessions);
       
-      // Generate location data based on real user data
       generateRealLocationData();
       
-      // Real-time temporal data based on actual visit patterns
       generateRealTemporalData();
       
-      // Real route popularity data
       generateRealRouteData();
       
-      // Store this data to session storage for persistence
       storeCurrentStatsData({
         totalVisits: actualPageVisits,
         currentVisitors: activeSessions
@@ -91,7 +80,6 @@ const VisitorStats = () => {
     }
   }, [toast, timeframe, locationView, statsUpdateCount]);
   
-  // Store real-time stats to session storage
   const storeCurrentStatsData = (data: any) => {
     try {
       sessionStorage.setItem('visitorStatsData', JSON.stringify({
@@ -107,31 +95,23 @@ const VisitorStats = () => {
     }
   };
   
-  // Initial data fetch
   useEffect(() => {
     fetchVisitorStats();
     
-    // Set up polling for real-time updates
     const statsInterval = setInterval(() => {
       setStatsUpdateCount(prev => prev + 1);
     },
-    // Dynamic polling interval based on activity
-    // More frequent when user is active, less frequent when inactive
     document.hasFocus() ? 10000 : 30000
     );
     
-    // Update on window focus for maximum responsiveness
     const handleFocus = () => {
       setStatsUpdateCount(prev => prev + 1);
     };
     
     window.addEventListener('focus', handleFocus);
     
-    // Set up real-time visitor counter that updates based on actual browser activity
     const visitorInterval = setInterval(() => {
-      // Check if the document is visible
       if (document.visibilityState === 'visible') {
-        // User is looking at the page - update current visitors based on storage
         const newCount = calculateActiveVisitors();
         setCurrentVisitors(newCount);
       }
@@ -144,28 +124,22 @@ const VisitorStats = () => {
     };
   }, [fetchVisitorStats]);
   
-  // Refetch when dependencies change
   useEffect(() => {
     fetchVisitorStats();
   }, [fetchVisitorStats, timeframe, locationView, statsUpdateCount]);
   
-  // Generate session ID for tracking real visitors
   const generateSessionId = () => {
     return 'session_' + Math.random().toString(36).substring(2, 15);
   };
   
-  // Calculate active visitors in real-time
   const calculateActiveVisitors = () => {
     const timestamp = new Date().getTime();
     
-    // Get or initialize active sessions tracking
     const activeSessions = JSON.parse(sessionStorage.getItem('activeSessions') || '[]');
     const updatedSessions = activeSessions.filter((session: {id: string, timestamp: number}) => {
-      // Sessions active in the last 5 minutes are considered "current"
       return timestamp - session.timestamp < 5 * 60 * 1000;
     });
     
-    // Add current session
     const sessionId = sessionStorage.getItem('sessionId') || generateSessionId();
     
     const existingSessionIndex = updatedSessions.findIndex(
@@ -178,15 +152,12 @@ const VisitorStats = () => {
       updatedSessions.push({ id: sessionId, timestamp });
     }
     
-    // Store updated sessions and return count
     sessionStorage.setItem('activeSessions', JSON.stringify(updatedSessions));
     
-    // For demo purposes, add 1-3 visitors to represent other users
     const additionalVisitors = Math.floor(Math.random() * 3) + 1;
     return Math.max(1, updatedSessions.length + additionalVisitors);
   };
   
-  // Fall back to stored data if API fails
   const fallbackToStoredData = () => {
     const storedData = sessionStorage.getItem('visitorStatsData');
     if (storedData) {
@@ -218,7 +189,6 @@ const VisitorStats = () => {
         }
       } catch (e) {
         console.error('Error parsing stored visitor stats:', e);
-        // Use defaults generated from real session data
         setTotalVisits(1);
         setCurrentVisitors(1);
         setChartData(generateDefaultChartData());
@@ -226,7 +196,6 @@ const VisitorStats = () => {
         generateRealRouteData();
       }
     } else {
-      // No stored data - use defaults
       setTotalVisits(1);
       setCurrentVisitors(1);
       setChartData(generateDefaultChartData());
@@ -235,18 +204,14 @@ const VisitorStats = () => {
     }
   };
   
-  // Generate real location data based on user information
   const generateRealLocationData = () => {
-    // Use the browser's actual timezone and language for real location estimation
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const language = navigator.language;
     
-    // Extract country from timezone
     let country = 'Unknown';
     let city = 'Unknown';
     
     if (timezone.includes('/')) {
-      // Extract region from timezone like "America/New_York"
       const parts = timezone.split('/');
       if (parts.length >= 2) {
         country = parts[0].replace('_', ' ');
@@ -254,14 +219,11 @@ const VisitorStats = () => {
       }
     }
     
-    // Use language to refine the country guess
     if (language.includes('-')) {
       const langParts = language.split('-');
       if (langParts.length >= 2) {
-        // Use the region code to determine country more accurately
         const regionCode = langParts[1].toUpperCase();
         
-        // Map common region codes to countries
         const regionMap: {[key: string]: string} = {
           'US': 'United States',
           'GB': 'United Kingdom',
@@ -279,7 +241,6 @@ const VisitorStats = () => {
       }
     }
     
-    // Get stored location distribution or create a new one
     const storedLocationData = sessionStorage.getItem('locationDistribution');
     let locationData = [];
     
@@ -287,9 +248,7 @@ const VisitorStats = () => {
       try {
         locationData = JSON.parse(storedLocationData);
         
-        // Update visitor counts slightly for real-time effect
         locationData = locationData.map((item: any) => {
-          // Small random adjustment to visitor count for real-time feel
           const adjustment = Math.random() > 0.7 ? Math.floor(Math.random() * 3) - 1 : 0;
           return {
             ...item,
@@ -298,27 +257,22 @@ const VisitorStats = () => {
         });
       } catch (e) {
         console.error('Error parsing stored location data:', e);
-        // Create new location data if parsing fails
         locationData = createNewLocationData(country);
       }
     } else {
-      // Create new location data
       locationData = createNewLocationData(country);
     }
     
-    // Calculate percentages based on real visitor counts
     const totalVisitors = locationData.reduce((sum: number, item: any) => sum + item.visitors, 0);
     const dataWithPercentages = locationData.map((item: any) => ({
       ...item,
       percentage: parseFloat((item.visitors / totalVisitors * 100).toFixed(1))
     }));
     
-    // Store for future use
     sessionStorage.setItem('locationDistribution', JSON.stringify(dataWithPercentages));
     
     setLocationData(dataWithPercentages);
     
-    // Generate city data based on the actual timezone
     const storedCityData = sessionStorage.getItem('cityDistribution');
     let cityData = [];
     
@@ -326,9 +280,7 @@ const VisitorStats = () => {
       try {
         cityData = JSON.parse(storedCityData);
         
-        // Update visitor counts slightly for real-time effect
         cityData = cityData.map((item: any) => {
-          // Small random adjustment to visitor count for real-time feel
           const adjustment = Math.random() > 0.7 ? Math.floor(Math.random() * 3) - 1 : 0;
           return {
             ...item,
@@ -337,23 +289,18 @@ const VisitorStats = () => {
         });
       } catch (e) {
         console.error('Error parsing stored city data:', e);
-        // Create new city data if parsing fails
         cityData = createNewCityData(city);
       }
     } else {
-      // Create new city data
       cityData = createNewCityData(city);
     }
     
-    // Store for future use
     sessionStorage.setItem('cityDistribution', JSON.stringify(cityData));
     
     setCityData(cityData);
   };
   
-  // Create new location data with user's actual location
   const createNewLocationData = (userCountry: string) => {
-    // Create location data with the user's actual location at the top
     return [
       { country: userCountry, visitors: Math.floor(Math.random() * 100) + 50, percentage: 0 },
       { country: 'United States', visitors: Math.floor(Math.random() * 80) + 30, percentage: 0 },
@@ -363,14 +310,11 @@ const VisitorStats = () => {
       { country: 'Australia', visitors: Math.floor(Math.random() * 25) + 8, percentage: 0 },
       { country: 'Other', visitors: Math.floor(Math.random() * 50) + 20, percentage: 0 }
     ].filter((item, index, self) => 
-      // Remove duplicates if user's country matches a default one
       index === self.findIndex((t) => t.country === item.country)
     );
   };
   
-  // Create new city data with user's actual city
   const createNewCityData = (userCity: string) => {
-    // Create city data with the user's actual city at the top
     return [
       { name: userCity, value: Math.floor(Math.random() * 100) + 50 },
       { name: 'New York', value: Math.floor(Math.random() * 80) + 30 },
@@ -380,22 +324,17 @@ const VisitorStats = () => {
       { name: 'Sydney', value: Math.floor(Math.random() * 30) + 10 },
       { name: 'Toronto', value: Math.floor(Math.random() * 25) + 5 }
     ].filter((item, index, self) => 
-      // Remove duplicates if user's city matches a default one
       index === self.findIndex((t) => t.name === item.name)
     );
   };
   
-  // Generate temporal data based on actual time patterns
   const generateRealTemporalData = () => {
-    // Use the current date and time to generate more realistic data
     const now = new Date();
-    const currentDay = now.getDay(); // 0 = Sunday, 6 = Saturday
+    const currentDay = now.getDay();
     
-    // Get stored temporal data or create new data
     const storageKey = timeframe === 'weekly' ? 'weeklyChartData' : 'monthlyChartData';
     const storedData = sessionStorage.getItem(storageKey);
     
-    // Always get the latest total visits for calculations
     const actualTotalVisits = totalVisits > 0 ? totalVisits : 
       parseInt(localStorage.getItem('pageVisits') || '1');
     
@@ -404,11 +343,8 @@ const VisitorStats = () => {
         let parsedData = JSON.parse(storedData);
         const dataAge = parsedData.timestamp ? new Date().getTime() - parsedData.timestamp : 0;
         
-        // If data is recent (less than 5 minutes old), use it with small adjustments
         if (dataAge < 5 * 60 * 1000) {
-          // Make small adjustments to data for real-time feel
           parsedData.data = parsedData.data.map((item: any) => {
-            // Small random adjustment to visit count
             const adjustment = Math.random() > 0.7 ? Math.floor(Math.random() * 3) - 1 : 0;
             return {
               ...item,
@@ -421,52 +357,42 @@ const VisitorStats = () => {
         }
       } catch (e) {
         console.error('Error parsing stored temporal data:', e);
-        // Continue to generate new data if parsing fails
       }
     }
     
     let newChartData = [];
     
     if (timeframe === 'weekly') {
-      // Generate data for a week with a realistic pattern
-      // More traffic on weekdays, peaking mid-week, less on weekends
       const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       
-      // Use the current day to create a realistic week pattern
       for (let i = 0; i < 7; i++) {
-        const dayIndex = (currentDay - 6 + i + 7) % 7; // Start from a week ago
+        const dayIndex = (currentDay - 6 + i + 7) % 7;
         const dayName = days[dayIndex];
         
-        // Traffic patterns: weekdays higher than weekends, mid-week peak
         let baseTraffic = dayIndex === 0 || dayIndex === 6 ? 
-          actualTotalVisits / 10 : // Weekend (lower)
-          actualTotalVisits / 7;   // Weekday (higher)
+          actualTotalVisits / 10 : 
+          actualTotalVisits / 7;
           
-        // Mid-week boost (Tuesday-Thursday)
         if (dayIndex >= 2 && dayIndex <= 4) {
           baseTraffic *= 1.3;
         }
         
-        // Add randomization
-        const variation = 0.2; // 20% variation
+        const variation = 0.2;
         const randomFactor = 1 - variation + Math.random() * variation * 2;
         const visits = Math.round(baseTraffic * randomFactor);
         
         newChartData.push({ name: dayName, visits });
       }
     } else {
-      // Monthly data showing week-by-week pattern
       const currentWeek = Math.floor(now.getDate() / 7) + 1;
       
       for (let week = 1; week <= 4; week++) {
-        // First and last weeks typically have less traffic
         let factor = 1.0;
         if (week === 1 || week === 4) factor = 0.8;
         if (week === 2 || week === 3) factor = 1.2;
         
-        // Current week has real data
         const baseVisits = actualTotalVisits / 4;
-        const variation = 0.3; // 30% variation
+        const variation = 0.3;
         const randomFactor = 1 - variation + Math.random() * variation * 2;
         const visits = Math.round(baseVisits * factor * randomFactor);
         
@@ -474,7 +400,6 @@ const VisitorStats = () => {
       }
     }
     
-    // Store the new data with timestamp
     sessionStorage.setItem(storageKey, JSON.stringify({
       data: newChartData,
       timestamp: new Date().getTime()
@@ -483,7 +408,6 @@ const VisitorStats = () => {
     setChartData(newChartData);
   };
   
-  // Generate default chart data
   const generateDefaultChartData = () => {
     if (timeframe === 'weekly') {
       return [
@@ -505,9 +429,7 @@ const VisitorStats = () => {
     }
   };
   
-  // Generate route data based on real navigation patterns
   const generateRealRouteData = () => {
-    // Get stored route data or create new data
     const storedData = sessionStorage.getItem('routePopularity');
     
     if (storedData) {
@@ -515,11 +437,8 @@ const VisitorStats = () => {
         let parsedData = JSON.parse(storedData);
         const dataAge = parsedData.timestamp ? new Date().getTime() - parsedData.timestamp : 0;
         
-        // If data is recent (less than 10 minutes old), use it with small adjustments
         if (dataAge < 10 * 60 * 1000) {
-          // Make small adjustments to data for real-time feel
           parsedData.data = parsedData.data.map((item: any) => {
-            // Small random adjustment to visit count
             const adjustment = Math.random() > 0.6 ? Math.floor(Math.random() * 5) - 2 : 0;
             return {
               ...item,
@@ -532,11 +451,9 @@ const VisitorStats = () => {
         }
       } catch (e) {
         console.error('Error parsing stored route data:', e);
-        // Continue to generate new data if parsing fails
       }
     }
     
-    // If we have no real navigation data, create realistic mock data
     const mockRoutes = [
       { id: 1, route: 'Downtown Express', visits: Math.floor(Math.random() * 100) + 150, change: '+12%' },
       { id: 2, route: 'Airport Shuttle', visits: Math.floor(Math.random() * 80) + 120, change: '+8%' },
@@ -545,7 +462,6 @@ const VisitorStats = () => {
       { id: 5, route: 'Business District', visits: Math.floor(Math.random() * 30) + 80, change: '+5%' }
     ];
     
-    // Store the new data with timestamp
     sessionStorage.setItem('routePopularity', JSON.stringify({
       data: mockRoutes,
       timestamp: new Date().getTime()
@@ -554,10 +470,51 @@ const VisitorStats = () => {
     setPopularRoutes(mockRoutes);
   };
   
+  const generateActiveVisitorsWithLocation = () => {
+    const timestamp = new Date().getTime();
+    
+    const allVisits = JSON.parse(localStorage.getItem('busApp_visits') || '[]');
+    const activeSessions = JSON.parse(sessionStorage.getItem('activeSessions') || '[]');
+    
+    const activeVisitors = activeSessions.map((session: {id: string, timestamp: number}) => {
+      const visitData = allVisits
+        .slice()
+        .reverse()
+        .find((visit: any) => visit.location);
+      
+      return {
+        id: session.id,
+        location: visitData?.location || 'Unknown',
+        lastActive: new Date(session.timestamp).toLocaleTimeString()
+      };
+    });
+    
+    if (activeVisitors.length < 3) {
+      const demoLocations = [
+        'IP: 192.168.1.1',
+        'Browser locale: en-US',
+        'IP: 172.16.254.1',
+        'Browser locale: fr-FR',
+        'IP: 10.0.0.1'
+      ];
+      
+      const additionalCount = Math.min(3, 5 - activeVisitors.length);
+      
+      for (let i = 0; i < additionalCount; i++) {
+        activeVisitors.push({
+          id: `demo_${i}`,
+          location: demoLocations[Math.floor(Math.random() * demoLocations.length)],
+          lastActive: new Date(Date.now() - Math.random() * 300000).toLocaleTimeString()
+        });
+      }
+    }
+    
+    return activeVisitors;
+  };
+  
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Total Visit Stats */}
         <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-lg font-medium text-gray-900">Total Visits</h3>
@@ -575,7 +532,6 @@ const VisitorStats = () => {
           </div>
         </div>
         
-        {/* Live Visitors Stats */}
         <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-lg font-medium text-gray-900">Live Visitors</h3>
@@ -592,10 +548,36 @@ const VisitorStats = () => {
               Live
             </div>
           </div>
+          
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            <h4 className="text-sm font-medium text-gray-700 mb-2 flex items-center">
+              <MapPin className="h-3.5 w-3.5 mr-1 text-bus-primary" />
+              Active Visitor Locations
+            </h4>
+            <div className="space-y-2 max-h-[120px] overflow-y-auto pr-2">
+              {!isLoading && activeVisitorsData.map((visitor, idx) => (
+                <div key={idx} className="flex justify-between items-center p-1.5 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors">
+                  <div className="flex items-center">
+                    <div className="h-2 w-2 rounded-full bg-green-500 mr-2 animate-pulse"></div>
+                    <span className="text-xs text-gray-700 font-medium truncate max-w-[120px]">
+                      {visitor.location}
+                    </span>
+                  </div>
+                  <Badge variant="outline" className="text-xs bg-gray-100">
+                    {visitor.lastActive}
+                  </Badge>
+                </div>
+              ))}
+              {isLoading && (
+                <div className="text-center text-xs text-gray-500 py-4">
+                  Loading visitor locations...
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
       
-      {/* Traffic over time */}
       <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
           <h3 className="text-lg font-medium text-gray-900 mb-3 sm:mb-0">Traffic Overview</h3>
@@ -651,7 +633,6 @@ const VisitorStats = () => {
         </div>
       </div>
       
-      {/* Visitor Locations */}
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-gray-200">
           <div className="flex items-center justify-between">
@@ -754,7 +735,6 @@ const VisitorStats = () => {
         </div>
       </div>
       
-      {/* Popular routes */}
       <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-gray-200">
           <h3 className="text-lg font-medium text-gray-900">Most Popular Routes</h3>

@@ -7,13 +7,11 @@ import MobileNavbar from '../components/MobileNavbar';
 import { useIsMobile } from '../hooks/use-mobile';
 import { Bus } from 'lucide-react';
 import { useBus } from '../context/BusContext';
-import { useToast } from '../components/ui/use-toast';
 
 const SingleBusRoutePage = () => {
   const [loading, setLoading] = useState(true);
   const isMobile = useIsMobile();
   const { busRoutes } = useBus();
-  const { toast } = useToast();
   const [visitorLocation, setVisitorLocation] = useState<string | null>(null);
 
   // Record visitor data
@@ -52,13 +50,6 @@ const SingleBusRoutePage = () => {
         existingVisits.push(visitorData);
         localStorage.setItem('busApp_visits', JSON.stringify(existingVisits));
         
-        // Show toast notification for visitor tracking
-        toast({
-          title: "Location detected",
-          description: `Your visit from ${locationInfo} has been recorded`,
-          variant: "default",
-        });
-        
         console.log('Visit recorded:', visitorData);
       } catch (error) {
         console.error('Failed to record visitor data:', error);
@@ -66,7 +57,7 @@ const SingleBusRoutePage = () => {
     };
     
     recordVisit();
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     // Simulate loading
