@@ -1,8 +1,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { Badge } from './ui/badge';
-import { Search, List, Map, Bus, AlertCircle, Truck, User, Activity } from 'lucide-react';
+import { AlertCircle, List, Bus, Truck, Activity } from 'lucide-react';
 import { Button } from './ui/button';
+import { useBus } from '../context/BusContext';
 
 // Add custom styles to the head for the ticker animation
 const addStyleToHead = () => {
@@ -29,26 +30,37 @@ const addStyleToHead = () => {
 
 const LiveUpdates = () => {
   const [activeTab, setActiveTab] = useState<'live'>('live');
-  const [news, setNews] = useState([
-    { id: 1, type: 'alert', content: 'Route 35 delayed due to heavy rain' },
-    { id: 2, type: 'info', content: 'New express route launching next week' },
-    { id: 3, type: 'success', content: 'Airport shuttle frequency increased' },
-    { id: 4, type: 'warning', content: 'Route 12 diversion due to roadwork' },
-    { id: 5, type: 'alert', content: 'Route 27 canceled for today due to staff shortage' },
-    { id: 6, type: 'info', content: 'Download our new app for instant updates' },
-  ]);
+  const { newsUpdates } = useBus();
   
   useEffect(() => {
     // Add the custom styles to the head when component mounts
     addStyleToHead();
   }, []);
 
+  // Default news if no updates from admin
+  const defaultNews = [
+    { id: '1', type: 'alert', content: 'Route 35 delayed due to heavy rain', timestamp: new Date() },
+    { id: '2', type: 'info', content: 'New express route launching next week', timestamp: new Date() },
+    { id: '3', type: 'success', content: 'Airport shuttle frequency increased', timestamp: new Date() },
+    { id: '4', type: 'warning', content: 'Route 12 diversion due to roadwork', timestamp: new Date() },
+  ];
+
+  // Combine admin news with default news if needed
+  const displayNews = newsUpdates.length > 0 
+    ? newsUpdates.map(update => ({
+        id: update.id,
+        type: update.isUrgent ? 'alert' : 'info',
+        content: update.message,
+        timestamp: update.timestamp
+      }))
+    : defaultNews;
+
   return (
     <div className="space-y-6">
       {/* Live Updates Ticker */}
       <div className="relative overflow-hidden bg-gray-100 rounded-md shadow-sm">
         <div className="py-2 pl-3 pr-48 ticker-animation whitespace-nowrap">
-          {news.map((item) => (
+          {displayNews.map((item) => (
             <Badge
               key={item.id}
               variant="secondary"
@@ -107,6 +119,38 @@ const LiveUpdates = () => {
               </li>
             </ul>
           </div>
+
+          {newsUpdates.length > 0 && (
+            <div className="rounded-md bg-white p-4 shadow-sm">
+              <h3 className="mb-3 text-lg font-medium text-gray-800">
+                Latest Announcements
+              </h3>
+              <div className="space-y-3">
+                {newsUpdates.slice(0, 5).map((update) => (
+                  <div 
+                    key={update.id}
+                    className={`p-3 rounded-md ${update.isUrgent ? 'bg-red-50' : 'bg-gray-50'}`}
+                  >
+                    <div className="flex items-start gap-2">
+                      {update.isUrgent ? (
+                        <AlertCircle className="h-4 w-4 text-red-500 mt-0.5" />
+                      ) : (
+                        <List className="h-4 w-4 text-gray-500 mt-0.5" />
+                      )}
+                      <div>
+                        <p className={`text-sm ${update.isUrgent ? 'text-red-800' : 'text-gray-800'}`}>
+                          {update.message}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {new Date(update.timestamp).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="rounded-md bg-white p-4 shadow-sm">
             <h3 className="mb-3 text-lg font-medium text-gray-800">
