@@ -137,7 +137,7 @@ const SingleBusRoutePage = () => {
         )}
         
         <div className="animate-fade-in">
-          <SingleBusSearch activeVisitors={activeVisitors} />
+          <SingleBusSearch />
         </div>
       </main>
       
