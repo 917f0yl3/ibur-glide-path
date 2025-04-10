@@ -1,27 +1,33 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, BusFront, Plus, ChevronDown, ChevronUp, Users, MapPin } from 'lucide-react';
+import { Search, BusFront, Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 import BusRouteTree from './BusRouteTree';
 import LoadingAnimation from './LoadingAnimation';
 import { Input } from './ui/input';
 import { useTheme } from '../hooks/use-theme';
 import { useIsMobile } from '../hooks/use-mobile';
-import { Badge } from './ui/badge';
 
-interface SingleBusSearchProps {
-  activeVisitors?: Array<{id: string; location: string; lastActive: string}>;
-}
-
-const SingleBusSearch: React.FC<SingleBusSearchProps> = ({ activeVisitors = [] }) => {
+const SingleBusSearch: React.FC = () => {
   const { busRoutes, loading, setLoading } = useBus();
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredRoutes, setFilteredRoutes] = useState(busRoutes);
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
   const [showAllRoutes, setShowAllRoutes] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const routeDetailRef = useRef<HTMLDivElement>(null);
   const { isVersion2 } = useTheme();
   const isMobile = useIsMobile();
+
+  // Build a list of all stops from all routes
+  const allStops = React.useMemo(() => {
+    const stops = new Set<string>();
+    busRoutes.forEach(route => {
+      route.stops.forEach(stop => stops.add(stop));
+    });
+    return Array.from(stops);
+  }, [busRoutes]);
 
   // Force refresh filteredRoutes when busRoutes changes
   useEffect(() => {
@@ -31,10 +37,17 @@ const SingleBusSearch: React.FC<SingleBusSearchProps> = ({ activeVisitors = [] }
         route.stops.some(stop => stop.toLowerCase().includes(searchTerm.toLowerCase()))
       );
       setFilteredRoutes(filtered);
+      
+      // Generate suggestions based on searchTerm
+      const stopSuggestions = allStops
+        .filter(stop => stop.toLowerCase().includes(searchTerm.toLowerCase()))
+        .slice(0, 5);
+      setSuggestions(stopSuggestions);
     } else {
       setFilteredRoutes(busRoutes);
+      setSuggestions([]);
     }
-  }, [searchTerm, busRoutes]);
+  }, [searchTerm, busRoutes, allStops]);
 
   const handleRouteSelect = (routeId: string) => {
     setLoading(true);
@@ -46,6 +59,18 @@ const SingleBusSearch: React.FC<SingleBusSearchProps> = ({ activeVisitors = [] }
       // Scroll to top of page after selection
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 800);
+  };
+  
+  const handleSuggestionSelect = (suggestion: string) => {
+    setSearchTerm(suggestion);
+    setShowSuggestions(false);
+    
+    // Find routes that contain this stop
+    const routesWithStop = busRoutes.filter(route => 
+      route.stops.some(stop => stop === suggestion)
+    );
+    
+    setFilteredRoutes(routesWithStop);
   };
   
   // Display routes based on showAllRoutes state
@@ -92,14 +117,26 @@ const SingleBusSearch: React.FC<SingleBusSearchProps> = ({ activeVisitors = [] }
           Explore Bus Routes
         </h2>
         
-        <div className="relative">
+        <div className="relative mb-4">
           <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
             <Search className={`h-5 w-5 ${isVersion2 ? 'text-white/50' : 'text-gray-400'}`} />
           </div>
           <Input
             type="text"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setShowSuggestions(e.target.value.length > 0);
+            }}
+            onFocus={() => {
+              if (searchTerm.length > 0) {
+                setShowSuggestions(true);
+              }
+            }}
+            onBlur={() => {
+              // Delay hiding suggestions to allow clicks to register
+              setTimeout(() => setShowSuggestions(false), 200);
+            }}
             placeholder="Search by bus number or stop name..."
             className={`w-full pl-10 pr-4 py-2 rounded-lg transition-all duration-300 ${
               isVersion2 
@@ -107,35 +144,28 @@ const SingleBusSearch: React.FC<SingleBusSearchProps> = ({ activeVisitors = [] }
                 : 'bg-white border-gray-300 focus:ring-2 focus:ring-bus-primary focus:border-transparent hover:border-bus-light'
             } shadow-sm`}
           />
-        </div>
-
-        {/* Active visitors section */}
-        {activeVisitors && activeVisitors.length > 0 && (
-          <div className={`mt-4 p-3 rounded-lg ${isVersion2 ? 'bg-white/5 backdrop-blur-sm' : 'bg-white/70'}`}>
-            <h3 className={`text-sm font-medium flex items-center mb-2 ${isVersion2 ? 'text-white/90' : 'text-gray-700'}`}>
-              <Users className="h-4 w-4 mr-1.5" /> Active Visitors
-            </h3>
-            <div className="space-y-2 max-h-[120px] overflow-y-auto pr-2">
-              {activeVisitors.map((visitor, idx) => (
-                <div key={idx} className={`flex justify-between items-center p-1.5 rounded-md transition-colors ${
-                  isVersion2 ? 'bg-white/10 hover:bg-white/15' : 'bg-gray-50 hover:bg-gray-100'
-                }`}>
-                  <div className="flex items-center">
-                    <div className="h-2 w-2 rounded-full bg-green-500 mr-2 animate-pulse"></div>
-                    <span className={`text-xs font-medium truncate max-w-[120px] ${
-                      isVersion2 ? 'text-white/80' : 'text-gray-700'
-                    }`}>
-                      {visitor.location}
-                    </span>
-                  </div>
-                  <Badge variant={isVersion2 ? "outline" : "secondary"} className="text-xs">
-                    {visitor.lastActive}
-                  </Badge>
+          
+          {/* Suggestions dropdown */}
+          {showSuggestions && suggestions.length > 0 && (
+            <div className={`absolute z-10 w-full mt-1 rounded-md shadow-lg ${
+              isVersion2 ? 'bg-black/80 border border-white/10' : 'bg-white border border-gray-200'
+            }`}>
+              {suggestions.map((suggestion, index) => (
+                <div
+                  key={index}
+                  className={`px-4 py-2 cursor-pointer ${
+                    isVersion2 
+                      ? 'text-white/90 hover:bg-white/10' 
+                      : 'text-gray-700 hover:bg-blue-50'
+                  }`}
+                  onClick={() => handleSuggestionSelect(suggestion)}
+                >
+                  {suggestion}
                 </div>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
         
         <div className="mt-4 sm:mt-6 grid grid-cols-4 gap-2 sm:gap-3">
           {displayRoutes.map((route) => (

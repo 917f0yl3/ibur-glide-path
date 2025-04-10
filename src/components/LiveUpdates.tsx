@@ -1,8 +1,8 @@
+
 import React, { useEffect, useState } from 'react';
 import { Badge } from './ui/badge';
 import { Search, List, Map, Bus, AlertCircle, Truck, User, Activity } from 'lucide-react';
 import { Button } from './ui/button';
-import VisitorStats from './VisitorStats';
 
 // Add custom styles to the head for the ticker animation
 const addStyleToHead = () => {
@@ -20,7 +20,7 @@ const addStyleToHead = () => {
         }
       }
       .ticker-animation {
-        animation: tickerSlide 25s linear infinite;
+        animation: tickerSlide 40s linear infinite;
       }
     `;
     document.head.appendChild(style);
@@ -28,7 +28,7 @@ const addStyleToHead = () => {
 };
 
 const LiveUpdates = () => {
-  const [activeTab, setActiveTab] = useState<'live' | 'stats'>('live');
+  const [activeTab, setActiveTab] = useState<'live'>('live');
   const [news, setNews] = useState([
     { id: 1, type: 'alert', content: 'Route 35 delayed due to heavy rain' },
     { id: 2, type: 'info', content: 'New express route launching next week' },
@@ -73,88 +73,64 @@ const LiveUpdates = () => {
           <Button
             variant="ghost"
             onClick={() => setActiveTab('live')}
-            className={`flex items-center gap-2 border-b-2 py-2 px-1 text-sm font-medium transition-colors hover:text-bus-dark ${
-              activeTab === 'live'
-                ? 'border-bus-primary text-bus-dark'
-                : 'border-transparent text-gray-500 hover:border-gray-300'
-            }`}
+            className="flex items-center gap-2 border-b-2 py-2 px-1 text-sm font-medium transition-colors hover:text-bus-dark border-bus-primary text-bus-dark"
           >
             <List className="h-4 w-4" />
             Live Updates
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => setActiveTab('stats')}
-            className={`flex items-center gap-2 border-b-2 py-2 px-1 text-sm font-medium transition-colors hover:text-bus-dark ${
-              activeTab === 'stats'
-                ? 'border-bus-primary text-bus-dark'
-                : 'border-transparent text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            <Activity className="h-4 w-4" />
-            Visitor Stats
           </Button>
         </nav>
       </div>
 
       {/* Tab Content */}
       <div className="mt-4">
-        {activeTab === 'live' && (
-          <div className="space-y-4">
-            <div className="rounded-md bg-white p-4 shadow-sm">
-              <h3 className="mb-3 text-lg font-medium text-gray-800">
-                Real-Time Information
-              </h3>
-              <p className="text-sm text-gray-600">
-                Stay informed with the latest updates on bus routes, schedules, and
-                potential disruptions.
-              </p>
-              <ul className="mt-3 list-disc pl-5 text-sm text-gray-700">
-                <li>
-                  <strong>Route Changes:</strong> Immediate notifications about route
-                  alterations.
-                </li>
-                <li>
-                  <strong>Schedule Updates:</strong> Real-time adjustments to bus
-                  timetables.
-                </li>
-                <li>
-                  <strong>Disruptions:</strong> Instant alerts for delays or
-                  cancellations.
-                </li>
-              </ul>
-            </div>
-
-            <div className="rounded-md bg-white p-4 shadow-sm">
-              <h3 className="mb-3 text-lg font-medium text-gray-800">
-                Service Announcements
-              </h3>
-              <p className="text-sm text-gray-600">
-                Important service-related announcements that may affect your commute.
-              </p>
-              <ul className="mt-3 list-disc pl-5 text-sm text-gray-700">
-                <li>
-                  <strong>New Routes:</strong> Information about the launch of new bus
-                  routes.
-                </li>
-                <li>
-                  <strong>Service Improvements:</strong> Updates on enhancements to
-                  existing services.
-                </li>
-                <li>
-                  <strong>Policy Changes:</strong> Notifications about changes in
-                  transportation policies.
-                </li>
-              </ul>
-            </div>
+        <div className="space-y-4">
+          <div className="rounded-md bg-white p-4 shadow-sm">
+            <h3 className="mb-3 text-lg font-medium text-gray-800">
+              Real-Time Information
+            </h3>
+            <p className="text-sm text-gray-600">
+              Stay informed with the latest updates on bus routes, schedules, and
+              potential disruptions.
+            </p>
+            <ul className="mt-3 list-disc pl-5 text-sm text-gray-700">
+              <li>
+                <strong>Route Changes:</strong> Immediate notifications about route
+                alterations.
+              </li>
+              <li>
+                <strong>Schedule Updates:</strong> Real-time adjustments to bus
+                timetables.
+              </li>
+              <li>
+                <strong>Disruptions:</strong> Instant alerts for delays or
+                cancellations.
+              </li>
+            </ul>
           </div>
-        )}
 
-        {activeTab === 'stats' && (
-          <div className="animate-fade-in">
-            <VisitorStats />
+          <div className="rounded-md bg-white p-4 shadow-sm">
+            <h3 className="mb-3 text-lg font-medium text-gray-800">
+              Service Announcements
+            </h3>
+            <p className="text-sm text-gray-600">
+              Important service-related announcements that may affect your commute.
+            </p>
+            <ul className="mt-3 list-disc pl-5 text-sm text-gray-700">
+              <li>
+                <strong>New Routes:</strong> Information about the launch of new bus
+                routes.
+              </li>
+              <li>
+                <strong>Service Improvements:</strong> Updates on enhancements to
+                existing services.
+              </li>
+              <li>
+                <strong>Policy Changes:</strong> Notifications about changes in
+                transportation policies.
+              </li>
+            </ul>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
