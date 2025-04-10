@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, BusFront, Plus, ChevronDown, ChevronUp } from 'lucide-react';
+import { Search, BusFront, Plus, ChevronDown, ChevronUp, Users, MapPin } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 import BusRouteTree from './BusRouteTree';
 import LoadingAnimation from './LoadingAnimation';
@@ -9,7 +9,11 @@ import { useTheme } from '../hooks/use-theme';
 import { useIsMobile } from '../hooks/use-mobile';
 import { Badge } from './ui/badge';
 
-const SingleBusSearch: React.FC = () => {
+interface SingleBusSearchProps {
+  activeVisitors?: Array<{id: string; location: string; lastActive: string}>;
+}
+
+const SingleBusSearch: React.FC<SingleBusSearchProps> = ({ activeVisitors = [] }) => {
   const { busRoutes, loading, setLoading } = useBus();
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredRoutes, setFilteredRoutes] = useState(busRoutes);
@@ -104,6 +108,34 @@ const SingleBusSearch: React.FC = () => {
             } shadow-sm`}
           />
         </div>
+
+        {/* Active visitors section */}
+        {activeVisitors && activeVisitors.length > 0 && (
+          <div className={`mt-4 p-3 rounded-lg ${isVersion2 ? 'bg-white/5 backdrop-blur-sm' : 'bg-white/70'}`}>
+            <h3 className={`text-sm font-medium flex items-center mb-2 ${isVersion2 ? 'text-white/90' : 'text-gray-700'}`}>
+              <Users className="h-4 w-4 mr-1.5" /> Active Visitors
+            </h3>
+            <div className="space-y-2 max-h-[120px] overflow-y-auto pr-2">
+              {activeVisitors.map((visitor, idx) => (
+                <div key={idx} className={`flex justify-between items-center p-1.5 rounded-md transition-colors ${
+                  isVersion2 ? 'bg-white/10 hover:bg-white/15' : 'bg-gray-50 hover:bg-gray-100'
+                }`}>
+                  <div className="flex items-center">
+                    <div className="h-2 w-2 rounded-full bg-green-500 mr-2 animate-pulse"></div>
+                    <span className={`text-xs font-medium truncate max-w-[120px] ${
+                      isVersion2 ? 'text-white/80' : 'text-gray-700'
+                    }`}>
+                      {visitor.location}
+                    </span>
+                  </div>
+                  <Badge variant={isVersion2 ? "outline" : "secondary"} className="text-xs">
+                    {visitor.lastActive}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         
         <div className="mt-4 sm:mt-6 grid grid-cols-4 gap-2 sm:gap-3">
           {displayRoutes.map((route) => (
@@ -146,10 +178,13 @@ const SingleBusSearch: React.FC = () => {
                     ? isVersion2 ? 'bg-green-400/30 text-green-200' : 'bg-green-100 text-green-800'
                     : route.status === 'unavailable'
                       ? isVersion2 ? 'bg-yellow-400/30 text-yellow-200' : 'bg-yellow-100 text-yellow-800'
-                      : isVersion2 ? 'bg-red-400/30 text-red-200' : 'bg-red-100 text-red-800'
+                      : route.status === 'trial'
+                        ? isVersion2 ? 'bg-blue-400/30 text-blue-200' : 'bg-blue-100 text-blue-800'
+                        : isVersion2 ? 'bg-red-400/30 text-red-200' : 'bg-red-100 text-red-800'
                 }`}>
                   {route.status === 'active' ? 'Active' : 
-                   route.status === 'unavailable' ? 'Unavailable' : 'Suspended'}
+                   route.status === 'unavailable' ? 'Unavailable' : 
+                   route.status === 'trial' ? 'Trial' : 'Suspended'}
                 </span>
               )}
             </button>
