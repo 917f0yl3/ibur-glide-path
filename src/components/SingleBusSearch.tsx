@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, BusFront, Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { useBus } from '../context/BusContext';
@@ -96,6 +95,30 @@ const SingleBusSearch: React.FC = () => {
     }
   };
 
+  // Function to get custom route colors based on route.color property
+  const getRouteColorStyles = (route: any) => {
+    if (!route.color) return {};
+
+    // If it's a custom color route (like Red Line, Orange Line, etc.)
+    return {
+      backgroundColor: `${route.color}15`, // Using alpha for background
+      borderColor: route.color,
+      color: route.color
+    };
+  };
+
+  // Function to determine which bus icon color to use
+  const getRouteBusIconColor = (route: any) => {
+    // If it's a selected route, return white
+    if (selectedRoute === route.id) return 'text-white';
+    
+    // If it has a custom color
+    if (route.color) return `text-[${route.color}]`;
+    
+    // Otherwise, use the default color
+    return isVersion2 ? 'text-bus-accent' : 'text-bus-primary';
+  };
+
   return (
     <div className="w-full max-w-4xl mx-auto px-1 sm:px-4 pb-20 mt-2 sm:mt-10">
       {selectedRoute && !loading && (
@@ -181,6 +204,7 @@ const SingleBusSearch: React.FC = () => {
                     ? `backdrop-blur-md bg-gradient-to-br from-white/10 to-white/5 border border-white/10 text-white hover:bg-white/15 hover:shadow-xl ${getStatusColor(route)}`
                     : `bg-white hover:bg-blue-50 text-gray-800 border-2 hover:shadow-lg ${getStatusColor(route)}`
               } w-full aspect-square group`}
+              style={selectedRoute !== route.id && route.color ? getRouteColorStyles(route) : {}}
             >
               <div className={`p-1 sm:p-1.5 rounded-full ${
                 selectedRoute === route.id 
@@ -190,7 +214,7 @@ const SingleBusSearch: React.FC = () => {
                 <BusFront className={`h-3 w-3 sm:h-4 sm:w-4 ${
                   selectedRoute === route.id 
                     ? 'text-white' 
-                    : isVersion2 ? 'text-bus-accent' : 'text-bus-primary'
+                    : route.color ? `text-[${route.color}]` : (isVersion2 ? 'text-bus-accent' : 'text-bus-primary')
                 }`} />
               </div>
               <span className={`text-xs font-medium ${
@@ -201,8 +225,19 @@ const SingleBusSearch: React.FC = () => {
                 {route.name}
               </span>
               
+              {/* Fare display for new routes */}
+              {route.fare && (
+                <span className={`mt-1 text-[8px] sm:text-[10px] px-1.5 py-0.5 rounded-full ${
+                  selectedRoute === route.id 
+                    ? 'bg-white/20 text-white' 
+                    : isVersion2 ? 'bg-white/10 text-white/90' : 'bg-gray-100 text-gray-600'
+                }`}>
+                  {route.fare}
+                </span>
+              )}
+              
               {/* Status indicator */}
-              {route.status && (
+              {route.status && !route.fare && (
                 <span className={`mt-1 text-[8px] sm:text-[10px] px-1.5 py-0.5 rounded-full ${
                   route.status === 'active' 
                     ? isVersion2 ? 'bg-green-400/30 text-green-200' : 'bg-green-100 text-green-800'

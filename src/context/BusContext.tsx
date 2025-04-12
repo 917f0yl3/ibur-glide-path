@@ -9,6 +9,9 @@ export type BusRoute = {
   stops: BusStop[];
   isActive?: boolean;
   status?: 'active' | 'trial' | 'unavailable' | 'suspended';
+  color?: string;
+  fare?: string;
+  type?: string;
 };
 
 export type RouteResult = {
@@ -210,6 +213,99 @@ const initialBusRoutes: BusRoute[] = [
     ],
     isActive: true,
     status: 'active'
+  },
+  {
+    id: 'RED-LINE',
+    name: 'Red Line',
+    type: 'BRT',
+    fare: 'Rs.30/-',
+    color: '#ea384c',
+    stops: [
+      'Saddar Metro Station',
+      'Marrir Chowk Metro Station',
+      'Liaquat Bagh Metro Station',
+      'Committee Chowk Metro Station',
+      'Waris Khan Metro Station',
+      'Chandni Chowk Metro Station',
+      'Rehmanabad Metro Station',
+      '6th Road Metro Station',
+      'Shamsabad Metro Station',
+      'Faizabad Metro Station',
+      'IJP Metro Station',
+      'Potohar Metro Station',
+      'Khayaban-e-Johar Metro Station',
+      'Faiz Ahmad Faiz Metro Station',
+      'Kashmir Highway Metro Station',
+      'Chaman Metro Station',
+      'Ibn-e-Sina Metro Station',
+      'Katchery Metro Station',
+      'PIMS Metro Station',
+      'Stock Exchange Metro Station',
+      '7th Avenue Metro Station',
+      'Shaheed-e-Millat Metro Station',
+      'Parade Ground Metro Station',
+      'Pakistan Secretariat Metro Station'
+    ],
+    isActive: true,
+    status: 'active'
+  },
+  {
+    id: 'ORANGE-LINE',
+    name: 'Orange Line',
+    type: 'BRT',
+    fare: 'Rs.50/-',
+    color: '#F97316',
+    stops: [
+      'Faiz Ahmad Faiz Metro Station',
+      'NHA Metro Station',
+      'G-10 Highcourt Metro Station',
+      'Police Foundation Metro Station',
+      'NUST Metro Station',
+      'G-13 Metro Station',
+      'Golra Morh Metro Station',
+      'N-5 Metro Station'
+    ],
+    isActive: true,
+    status: 'active'
+  },
+  {
+    id: 'AIRPORT-SHUTTLE',
+    name: 'Airport Shuttle',
+    type: 'Shuttle',
+    fare: 'Rs.90/-',
+    color: '#FDE1D3',
+    stops: [
+      'N-5 Metro Station',
+      'Masjid Abu-al-Qasim',
+      'Badhana Kalan',
+      'Motorway Interchange',
+      'Rakh Pind Ranjhan',
+      'Islamabad International Airport'
+    ],
+    isActive: true,
+    status: 'active'
+  },
+  {
+    id: 'GREEN-LINE',
+    name: 'Green Line',
+    type: 'BRT',
+    fare: 'Rs.50/-',
+    color: '#F2FCE2',
+    stops: [
+      'PIMS Gate',
+      'PIMS Metro Station',
+      'Children\'s Hospital',
+      'G-8/ G-7',
+      'CDA',
+      'Aabpara',
+      'Foreign Office',
+      'Lake View Park',
+      'Malpur',
+      'Shahdara',
+      'Jillani, Bharakau'
+    ],
+    isActive: true,
+    status: 'active'
   }
 ];
 
@@ -252,7 +348,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   
   const [loading, setLoading] = useState<boolean>(false);
 
-  // Save to localStorage whenever data changes
   useEffect(() => {
     localStorage.setItem('busRoutes', JSON.stringify(busRoutes));
   }, [busRoutes]);
@@ -269,7 +364,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('recentSearches', JSON.stringify(recentSearches));
   }, [recentSearches]);
 
-  // Find direct route between two stops
   const findDirectRoute = (from: string, to: string): RouteResult | null => {
     from = from.trim().toLowerCase();
     to = to.trim().toLowerCase();
@@ -285,9 +379,7 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
 
       if (fromIndex !== -1 && toIndex !== -1) {
-        // Check route in both directions
         if (fromIndex < toIndex) {
-          // Forward direction
           return {
             direct: true,
             routes: [{
@@ -299,7 +391,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }]
           };
         } else if (fromIndex > toIndex) {
-          // Reverse direction - same bus, but in opposite direction
           return {
             direct: true,
             routes: [{
@@ -316,12 +407,10 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   };
 
-  // Improved algorithm to find connecting routes (requires changing buses)
   const findConnectingRoutes = (from: string, to: string): RouteResult[] => {
     from = from.trim().toLowerCase();
     to = to.trim().toLowerCase();
     
-    // Find all routes that contain the "from" and "to" stops
     const fromRoutes: {routeId: string, routeName: string, stopIndex: number, stop: string}[] = [];
     const toRoutes: {routeId: string, routeName: string, stopIndex: number, stop: string}[] = [];
     
@@ -348,25 +437,21 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     });
     
-    // Try to find single-transfer routes (user needs to change bus once)
     const singleTransferRoutes: RouteResult[] = [];
     
     for (const fromRoute of fromRoutes) {
       for (const toRoute of toRoutes) {
-        // Skip if the same route - we already checked direct routes
         if (fromRoute.routeId === toRoute.routeId) continue;
         
         const fromRouteFull = busRoutes.find(r => r.id === fromRoute.routeId)!;
         const toRouteFull = busRoutes.find(r => r.id === toRoute.routeId)!;
         
-        // Check for common transfer points
         const transferPoints: {
           transferStop: string, 
           fromRouteStopIndex: number, 
           toRouteStopIndex: number
         }[] = [];
         
-        // Find all potential transfer points
         fromRouteFull.stops.forEach((fromStop, fromStopIndex) => {
           const toRouteStopIndex = toRouteFull.stops.findIndex(
             toStop => toStop.toLowerCase() === fromStop.toLowerCase()
@@ -382,7 +467,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
         
         for (const transfer of transferPoints) {
-          // Ensure path makes sense in forward direction
           if (
             fromRoute.stopIndex < transfer.fromRouteStopIndex && 
             transfer.toRouteStopIndex < toRoute.stopIndex
@@ -413,7 +497,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ]
             });
           }
-          // Ensure path makes sense in reverse direction for first bus
           else if (
             fromRoute.stopIndex > transfer.fromRouteStopIndex && 
             transfer.toRouteStopIndex < toRoute.stopIndex
@@ -444,7 +527,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ]
             });
           }
-          // Ensure path makes sense in reverse direction for second bus
           else if (
             fromRoute.stopIndex < transfer.fromRouteStopIndex && 
             transfer.toRouteStopIndex > toRoute.stopIndex
@@ -475,7 +557,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ]
             });
           }
-          // Ensure path makes sense in reverse direction for both buses
           else if (
             fromRoute.stopIndex > transfer.fromRouteStopIndex && 
             transfer.toRouteStopIndex > toRoute.stopIndex
@@ -513,24 +594,20 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return singleTransferRoutes;
   };
 
-  // New comprehensive function to find all possible routes (direct and connecting)
   const findAllRoutes = (from: string, to: string): RouteResult[] => {
     const allRoutes: RouteResult[] = [];
     
-    // Find all direct routes first
     const directRoutes: RouteResult[] = [];
     
     from = from.trim().toLowerCase();
     to = to.trim().toLowerCase();
     
-    // Find all direct routes
     for (const route of busRoutes) {
       if (!route.isActive) continue;
       
       const fromIndices: number[] = [];
       const toIndices: number[] = [];
       
-      // Find all stops that match the from/to criteria
       route.stops.forEach((stop, index) => {
         if (stop.toLowerCase().includes(from)) {
           fromIndices.push(index);
@@ -540,14 +617,11 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       });
       
-      // Generate routes for all combinations of from/to indices
       for (const fromIndex of fromIndices) {
         for (const toIndex of toIndices) {
-          // Skip if same stop
           if (fromIndex === toIndex) continue;
           
           if (fromIndex < toIndex) {
-            // Forward direction
             directRoutes.push({
               direct: true,
               routes: [{
@@ -559,7 +633,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               }]
             });
           } else if (fromIndex > toIndex) {
-            // Reverse direction
             directRoutes.push({
               direct: true,
               routes: [{
@@ -575,14 +648,11 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
     
-    // Add all direct routes
     allRoutes.push(...directRoutes);
     
-    // Find all connecting routes
     const connectingRoutes = findConnectingRoutes(from, to);
     allRoutes.push(...connectingRoutes);
     
-    // Sort all routes by total stops
     allRoutes.sort((a, b) => {
       const stopsA = a.routes.reduce((total, route) => total + route.stops.length - 1, 0);
       const stopsB = b.routes.reduce((total, route) => total + route.stops.length - 1, 0);
@@ -592,7 +662,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return allRoutes;
   };
 
-  // Add a favorite route
   const addFavoriteRoute = (from: string, to: string) => {
     const newFavorite: FavoriteRoute = {
       id: `${from}-${to}-${Date.now()}`,
@@ -603,25 +672,20 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setFavoriteRoutes(prev => [newFavorite, ...prev]);
   };
 
-  // Remove a favorite route
   const removeFavoriteRoute = (id: string) => {
     setFavoriteRoutes(favoriteRoutes.filter(route => route.id !== id));
   };
   
-  // Add to recent searches
   const addRecentSearch = (from: string, to: string) => {
     const newSearch = { from, to };
     
-    // Remove if already exists to avoid duplicates
     const filteredSearches = recentSearches.filter(
       search => !(search.from === from && search.to === to)
     );
     
-    // Add to the beginning and limit to 5 recent searches
     setRecentSearches([newSearch, ...filteredSearches].slice(0, 5));
   };
 
-  // Add a new bus route
   const addBusRoute = (route: Omit<BusRoute, 'id'>) => {
     const newRoute: BusRoute = {
       ...route,
@@ -631,19 +695,16 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setBusRoutes([...busRoutes, newRoute]);
   };
 
-  // Update a bus route
   const updateBusRoute = (id: string, updates: Partial<BusRoute>) => {
     setBusRoutes(busRoutes.map(route => 
       route.id === id ? { ...route, ...updates } : route
     ));
   };
 
-  // Delete a bus route
   const deleteBusRoute = (id: string) => {
     setBusRoutes(busRoutes.filter(route => route.id !== id));
   };
 
-  // Add a news update
   const addNewsUpdate = (update: Omit<NewsUpdate, 'id' | 'timestamp'>) => {
     const newUpdate: NewsUpdate = {
       ...update,
@@ -653,7 +714,6 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNewsUpdates([newUpdate, ...newsUpdates]);
   };
 
-  // Delete a news update
   const deleteNewsUpdate = (id: string) => {
     setNewsUpdates(newsUpdates.filter(update => update.id !== id));
   };

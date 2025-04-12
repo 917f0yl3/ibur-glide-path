@@ -357,6 +357,29 @@
       rgba(0, 0, 0, 0) 100%);
     box-shadow: 0 0 15px rgba(14, 165, 233, 0.5);
   }
+
+  /* Moving bus animation */
+  .moving-bus-container {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  
+  .moving-bus {
+    position: absolute;
+    bottom: 16px;
+    animation: bus-move 15s linear infinite;
+  }
+  
+  @keyframes bus-move {
+    0% {
+      left: -50px;
+    }
+    100% {
+      left: 100%;
+    }
+  }
 }
 
 /* Custom scroll bars */
@@ -554,7 +577,7 @@
 
 @keyframes neon-pulse {
   0%, 100% {
-    box-shadow: 0 0 5px rgba(14, 165, A233, 0.3), 
+    box-shadow: 0 0 5px rgba(14, 165, 233, 0.3), 
                 0 0 10px rgba(14, 165, 233, 0.2);
   }
   50% {
