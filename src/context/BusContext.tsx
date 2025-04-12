@@ -75,7 +75,9 @@ const initialBusRoutes: BusRoute[] = [
       'Police Foundation', 'Nust Metro Station', 'NUST'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-03A',
@@ -86,7 +88,9 @@ const initialBusRoutes: BusRoute[] = [
       'Parveen Shakir Road', 'Kohsar Road', 'F-7 Markaz', 'Flower Market'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-04',
@@ -273,7 +277,7 @@ const initialBusRoutes: BusRoute[] = [
     name: 'Airport Shuttle',
     type: 'Shuttle',
     fare: 'Rs.90/-',
-    color: '#FDE1D3',
+    color: '#F2E2D0',
     stops: [
       'N-5 Metro Station',
       'Masjid Abu-al-Qasim',
@@ -290,7 +294,7 @@ const initialBusRoutes: BusRoute[] = [
     name: 'Green Line',
     type: 'BRT',
     fare: 'Rs.50/-',
-    color: '#F2FCE2',
+    color: '#22c55e',
     stops: [
       'PIMS Gate',
       'PIMS Metro Station',
