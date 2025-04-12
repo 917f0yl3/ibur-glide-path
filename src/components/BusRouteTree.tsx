@@ -68,7 +68,7 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
               : 'bg-gray-100 text-gray-800'
           }`}>
             <CreditCard className="h-4 w-4 mr-1" />
-            Fare: Rs. 50/-
+            {route.fare ? `Fare: ${route.fare}` : 'Fare: Rs. 50/-'}
           </span>
         </div>
       </div>

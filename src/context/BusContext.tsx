@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 // Define types for our data
@@ -104,7 +105,9 @@ const initialBusRoutes: BusRoute[] = [
       'Diplomatic Enclave Gate 4', 'Aiwan e Sadar Colony', 'Muslim Colony', 'Bari Imam'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-05',
@@ -116,7 +119,9 @@ const initialBusRoutes: BusRoute[] = [
       'D-12 Markaz', 'D-12'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-07',
@@ -130,7 +135,9 @@ const initialBusRoutes: BusRoute[] = [
       'Police Foundation Metro Station'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-08A',
@@ -143,7 +150,9 @@ const initialBusRoutes: BusRoute[] = [
       'COMSATS University', 'Tamma Stop', 'Capt. Naeem Tufail Shaheed Chowk'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-08C',
@@ -156,7 +165,9 @@ const initialBusRoutes: BusRoute[] = [
       'Hostel City', 'COMSATS University', 'Tamma Stop', 'Capt. Naeem Tufail Shaheed Chowk'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-09',
@@ -168,7 +179,9 @@ const initialBusRoutes: BusRoute[] = [
       'British Homes', 'Pir Wadahi Morh', 'Kohinoor Mill Colony', 'Kohinoor Meel'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-10',
@@ -180,7 +193,9 @@ const initialBusRoutes: BusRoute[] = [
       'Wahdat Colony', 'Timber Market', 'Taxila'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-11',
@@ -191,7 +206,9 @@ const initialBusRoutes: BusRoute[] = [
       'Mian Chowk I-14', 'Fast Academy Shaheed Chowk'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-14',
@@ -204,7 +221,9 @@ const initialBusRoutes: BusRoute[] = [
       'CDA Stop', 'Pull Stop', 'Mandi Morr'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'FR-14A',
@@ -216,7 +235,9 @@ const initialBusRoutes: BusRoute[] = [
       'Dhok Badam', 'Punjab College', 'Alwadi Colony', 'Satra Meel'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9'
   },
   {
     id: 'RED-LINE',
