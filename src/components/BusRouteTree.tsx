@@ -50,8 +50,10 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
     <div className={`search-container overflow-hidden ${isVersion2 ? 'bg-gradient-to-br from-black/40 to-black/60 border-white/10 shadow-2xl' : 'bg-opacity-60'}`}>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className={`p-2 ${isVersion2 ? 'bg-gradient-to-r from-bus-primary to-bus-accent' : 'bg-bus-primary'} rounded-lg ${isVersion2 ? 'shadow-lg' : ''}`}
-               style={route.color ? {background: route.color} : {}}>
+          <div 
+            className={`p-2 ${isVersion2 ? 'bg-gradient-to-r from-bus-primary to-bus-accent' : 'bg-bus-primary'} rounded-lg ${isVersion2 ? 'shadow-lg' : ''}`}
+            style={route.color ? {background: route.color} : {}}
+          >
             <Bus className="h-5 w-5 text-white" />
           </div>
           <div>
@@ -105,22 +107,24 @@ const BusRouteTree: React.FC<BusRouteTreeProps> = ({ routeId }) => {
             <div className="flex">
               <div className="relative mr-4">
                 {index < route.stops.length - 1 && (
-                  <div className={`absolute top-3 left-1.5 bottom-0 w-0.5 ${
-                    isVersion2 
-                      ? 'bg-gradient-to-b from-bus-primary via-bus-light to-bus-accent' 
-                      : 'bg-bus-light'
-                  }`}
-                  style={route.color ? {background: `linear-gradient(to bottom, ${route.color}, ${route.color}50)`} : {}}
+                  <div 
+                    className={`absolute top-3 left-1.5 bottom-0 w-0.5 ${
+                      isVersion2 
+                        ? 'bg-gradient-to-b from-bus-primary via-bus-light to-bus-accent' 
+                        : 'bg-bus-light'
+                    }`}
+                    style={route.color ? {background: `linear-gradient(to bottom, ${route.color}, ${route.color}50)`} : {}}
                   ></div>
                 )}
-                <div className={`relative z-10 h-3 w-3 rounded-full border-2 ${
-                  index === 0 
-                    ? isVersion2 ? 'bg-green-400 border-green-400 animate-pulse' : 'bg-bus-primary border-bus-primary' 
-                    : index === route.stops.length - 1 
-                      ? isVersion2 ? 'bg-red-400 border-red-400 animate-pulse' : 'bg-bus-accent border-bus-accent' 
-                      : isVersion2 ? 'bg-white/20 border-white/40' : 'bg-white border-bus-light'
-                }`}
-                style={route.color && index !== 0 && index !== route.stops.length - 1 ? {borderColor: route.color} : {}}
+                <div 
+                  className={`relative z-10 h-3 w-3 rounded-full border-2 ${
+                    index === 0 
+                      ? isVersion2 ? 'bg-green-400 border-green-400 animate-pulse' : 'bg-bus-primary border-bus-primary' 
+                      : index === route.stops.length - 1 
+                        ? isVersion2 ? 'bg-red-400 border-red-400 animate-pulse' : 'bg-bus-accent border-bus-accent' 
+                        : isVersion2 ? 'bg-white/20 border-white/40' : 'bg-white border-bus-light'
+                  }`}
+                  style={route.color && index !== 0 && index !== route.stops.length - 1 ? {borderColor: route.color} : {}}
                 ></div>
               </div>
               <div>
