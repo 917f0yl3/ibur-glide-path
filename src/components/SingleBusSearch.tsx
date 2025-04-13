@@ -6,6 +6,7 @@ import LoadingAnimation from './LoadingAnimation';
 import { Input } from './ui/input';
 import { useTheme } from '../hooks/use-theme';
 import { useIsMobile } from '../hooks/use-mobile';
+import RouteIntersections from './RouteIntersections';
 
 const SingleBusSearch: React.FC = () => {
   const { busRoutes, loading, setLoading } = useBus();
@@ -529,6 +530,8 @@ const SingleBusSearch: React.FC = () => {
       <div className="relative">
         {loading && <LoadingAnimation />}
       </div>
+
+      {!loading && !selectedRoute && <RouteIntersections />}
     </div>
   );
 };
