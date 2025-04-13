@@ -165,9 +165,9 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       // Find all possible routes
       const allRoutes = findAllRoutes(from, to);
       
-      // Show up to 5 routes (previously only showing 2)
-      const filteredRoutes = allRoutes && allRoutes.length > 5 
-        ? allRoutes.slice(0, 5) // Show top 5 routes
+      // Show up to 8 routes (increased from 5)
+      const filteredRoutes = allRoutes && allRoutes.length > 8 
+        ? allRoutes.slice(0, 8) // Show top 8 routes
         : allRoutes || [];
       
       if (filteredRoutes.length > 0) {

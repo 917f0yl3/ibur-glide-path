@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag } from 'lucide-react';
+import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag, RefreshCw } from 'lucide-react';
 import { RouteResult } from '../context/BusContext';
 
 interface RouteDisplayProps {
@@ -67,7 +67,16 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
         
         {/* Route options */}
         <div className="flex flex-col space-y-2 mb-6">
-          <p className="text-sm text-gray-600 mb-2">Select a route:</p>
+          <div className="flex justify-between items-center">
+            <p className="text-sm text-gray-600">Select a route:</p>
+            {typedResults.length > 1 && (
+              <div className="text-xs bg-blue-50 text-bus-primary px-3 py-1 rounded-full flex items-center gap-1">
+                <RefreshCw className="h-3 w-3" />
+                <span>{typedResults.length} alternative routes</span>
+              </div>
+            )}
+          </div>
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {routesWithStopCount.map((item, index) => {
               // Determine color for route card border
