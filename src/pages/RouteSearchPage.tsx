@@ -3,7 +3,6 @@ import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import RouteSearch from '../components/RouteSearch';
-import RouteIntersections from '../components/RouteIntersections';
 import LoadingAnimation from '../components/LoadingAnimation';
 import MobileNavbar from '../components/MobileNavbar';
 import { useIsMobile } from '../hooks/use-mobile';
@@ -49,7 +48,6 @@ const RouteSearchPage = () => {
         
         <div className="animate-fade-in">
           <RouteSearch initialFrom={fromParam || ''} initialTo={toParam || ''} />
-          <RouteIntersections />
         </div>
       </main>
       

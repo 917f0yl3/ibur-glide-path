@@ -52,17 +52,58 @@ const RouteIntersections: React.FC = () => {
           };
         });
         
-        // Only include stops that have BRT routes or connect different route types
-        const hasMainRoutes = routeDetails.some(r => 
-          r.type === 'BRT' || r.id === 'RED-LINE' || 
-          r.id === 'ORANGE-LINE' || r.id === 'GREEN-LINE'
+        // Include all stops that connect important routes - FR routes, Red Line, Orange Line, Green Line
+        const isImportantStop = routeDetails.some(r => 
+          r.type === 'BRT' || 
+          r.id === 'RED-LINE' || 
+          r.id === 'ORANGE-LINE' || 
+          r.id === 'GREEN-LINE' ||
+          r.id.startsWith('FR-')
         );
         
-        const routeTypes = new Set(routeDetails.map(r => r.type));
-        
-        if (hasMainRoutes || routeTypes.size > 1) {
+        if (isImportantStop) {
           transferPoints.push({
             stop,
+            routes: routeDetails
+          });
+        }
+      }
+    });
+    
+    // Add specific important transfer stops that might not be caught automatically
+    const keyTransferPoints = [
+      "Faizabad Metro Station",
+      "PIMS Metro Station",
+      "Kashmir Highway Metro Station",
+      "Kashmir Chowk",
+      "Golra Morh Metro Station",
+      "Golra Mor Metro Station",
+      "N-5 Metro Station",
+      "G-10 Highcourt Metro Station",
+      "G-10 Metro Station",
+      "NUST Metro Station",
+      "Nust Metro Station",
+      "PIMS Hospital",
+      "Secretariat Metro"
+    ];
+    
+    // Make sure all key transfer points are included if they exist in stopMap
+    keyTransferPoints.forEach(stopName => {
+      if (stopMap[stopName] && !transferPoints.some(p => p.stop === stopName)) {
+        const routeIds = stopMap[stopName];
+        if (routeIds.length > 0) {
+          const routeDetails = routeIds.map(id => {
+            const route = busRoutes.find(r => r.id === id);
+            return {
+              id,
+              name: route?.name || id,
+              type: route?.type,
+              color: route?.color
+            };
+          });
+          
+          transferPoints.push({
+            stop: stopName,
             routes: routeDetails
           });
         }
