@@ -22,6 +22,7 @@ export type RouteResult = {
     from: BusStop;
     to: BusStop;
     stops: BusStop[];
+    color?: string;
   }[];
 };
 
@@ -411,7 +412,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               busName: route.name,
               from: route.stops[fromIndex],
               to: route.stops[toIndex],
-              stops: route.stops.slice(fromIndex, toIndex + 1)
+              stops: route.stops.slice(fromIndex, toIndex + 1),
+              color: route.color
             }]
           };
         } else if (fromIndex > toIndex) {
@@ -422,7 +424,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               busName: route.name,
               from: route.stops[fromIndex],
               to: route.stops[toIndex],
-              stops: route.stops.slice(toIndex, fromIndex + 1).reverse()
+              stops: route.stops.slice(toIndex, fromIndex + 1).reverse(),
+              color: route.color
             }]
           };
         }
@@ -506,7 +509,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   stops: fromRouteFull.stops.slice(
                     fromRoute.stopIndex,
                     transfer.fromRouteStopIndex + 1
-                  )
+                  ),
+                  color: fromRouteFull.color
                 },
                 {
                   busId: toRouteFull.id,
@@ -516,7 +520,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   stops: toRouteFull.stops.slice(
                     transfer.toRouteStopIndex,
                     toRoute.stopIndex + 1
-                  )
+                  ),
+                  color: toRouteFull.color
                 }
               ]
             });
@@ -536,7 +541,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   stops: fromRouteFull.stops.slice(
                     transfer.fromRouteStopIndex,
                     fromRoute.stopIndex + 1
-                  ).reverse()
+                  ).reverse(),
+                  color: fromRouteFull.color
                 },
                 {
                   busId: toRouteFull.id,
@@ -546,7 +552,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   stops: toRouteFull.stops.slice(
                     transfer.toRouteStopIndex,
                     toRoute.stopIndex + 1
-                  )
+                  ),
+                  color: toRouteFull.color
                 }
               ]
             });
@@ -566,7 +573,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   stops: fromRouteFull.stops.slice(
                     fromRoute.stopIndex,
                     transfer.fromRouteStopIndex + 1
-                  )
+                  ),
+                  color: fromRouteFull.color
                 },
                 {
                   busId: toRouteFull.id,
@@ -576,7 +584,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   stops: toRouteFull.stops.slice(
                     toRoute.stopIndex,
                     transfer.toRouteStopIndex + 1
-                  ).reverse()
+                  ).reverse(),
+                  color: toRouteFull.color
                 }
               ]
             });
@@ -596,7 +605,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   stops: fromRouteFull.stops.slice(
                     transfer.fromRouteStopIndex,
                     fromRoute.stopIndex + 1
-                  ).reverse()
+                  ).reverse(),
+                  color: fromRouteFull.color
                 },
                 {
                   busId: toRouteFull.id,
@@ -606,7 +616,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   stops: toRouteFull.stops.slice(
                     toRoute.stopIndex,
                     transfer.toRouteStopIndex + 1
-                  ).reverse()
+                  ).reverse(),
+                  color: toRouteFull.color
                 }
               ]
             });
@@ -653,7 +664,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 busName: route.name,
                 from: route.stops[fromIndex],
                 to: route.stops[toIndex],
-                stops: route.stops.slice(fromIndex, toIndex + 1)
+                stops: route.stops.slice(fromIndex, toIndex + 1),
+                color: route.color
               }]
             });
           } else if (fromIndex > toIndex) {
@@ -664,7 +676,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 busName: route.name,
                 from: route.stops[fromIndex],
                 to: route.stops[toIndex],
-                stops: route.stops.slice(toIndex, fromIndex + 1).reverse()
+                stops: route.stops.slice(toIndex, fromIndex + 1).reverse(),
+                color: route.color
               }]
             });
           }
