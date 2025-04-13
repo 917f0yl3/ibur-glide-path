@@ -1,5 +1,6 @@
+
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, ArrowRight, Heart, Star } from 'lucide-react';
+import { Search, ArrowRight, Heart, Star, Bus } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 import RouteDisplay from './RouteDisplay';
 import LoadingAnimation from './LoadingAnimation';
@@ -40,6 +41,15 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
   const allStops = Array.isArray(busRoutes) 
     ? [...new Set(busRoutes.flatMap(route => route.stops))]
     : [];
+
+  // Get bus routes that include a specific stop
+  const getRoutesForStop = (stop: string) => {
+    if (!stop || !busRoutes || busRoutes.length === 0) return [];
+    
+    return busRoutes.filter(route => 
+      route.stops.some(s => s.toLowerCase() === stop.toLowerCase())
+    );
+  };
 
   // Generate exactly 5 random suggestions
   const getRandomSuggestions = () => {
@@ -103,7 +113,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
         
         return stopLower.includes(normalizedFrom) || 
                stopNoDash.includes(inputNoDash);
-      }).slice(0, 5); // Limit to exactly 5 suggestions
+      }).slice(0, 8); // Increased from 5 to 8 to show more results
       
       setFromSuggestions(suggestions);
     } else {
@@ -124,7 +134,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
         
         return stopLower.includes(normalizedTo) || 
                stopNoDash.includes(inputNoDash);
-      }).slice(0, 5); // Limit to exactly 5 suggestions
+      }).slice(0, 8); // Increased from 5 to 8 to show more results
       
       setToSuggestions(suggestions);
     } else {
@@ -155,9 +165,9 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       // Find all possible routes
       const allRoutes = findAllRoutes(from, to);
       
-      // Filter to show only the top 2 routes (most relevant/shortest)
-      const filteredRoutes = allRoutes && allRoutes.length > 2 
-        ? allRoutes.slice(0, 2) // Just take the top 2 (already sorted by stops)
+      // Show up to 5 routes (previously only showing 2)
+      const filteredRoutes = allRoutes && allRoutes.length > 5 
+        ? allRoutes.slice(0, 5) // Show top 5 routes
         : allRoutes || [];
       
       if (filteredRoutes.length > 0) {
@@ -189,6 +199,12 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
     route => route.from === from && route.to === to
   );
 
+  // Get routes that pass through a stop
+  const getRoutesForSuggestion = (stop: string) => {
+    const routes = getRoutesForStop(stop);
+    return routes.slice(0, 3); // Limit to 3 routes for display
+  };
+
   return (
     <div className="w-full max-w-4xl mx-auto px-4">
       <div className="search-container bg-gradient-to-r from-cyan-50 to-blue-50 animate-fade-in shadow-lg rounded-2xl p-6 border border-blue-100">
@@ -219,19 +235,42 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
               </div>
             </div>
             {showFromSuggestions && fromSuggestions && fromSuggestions.length > 0 && (
-              <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
-                {fromSuggestions.map((suggestion, index) => (
-                  <div 
-                    key={index}
-                    className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm transition-colors duration-200"
-                    onClick={() => {
-                      setFrom(suggestion);
-                      setShowFromSuggestions(false);
-                    }}
-                  >
-                    {suggestion}
-                  </div>
-                ))}
+              <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-80 overflow-auto animate-fade-in">
+                {fromSuggestions.map((suggestion, index) => {
+                  const routes = getRoutesForSuggestion(suggestion);
+                  return (
+                    <div 
+                      key={index}
+                      className="hover:bg-blue-50 cursor-pointer transition-colors duration-200"
+                      onClick={() => {
+                        setFrom(suggestion);
+                        setShowFromSuggestions(false);
+                      }}
+                    >
+                      <div className="px-4 py-2 text-sm">
+                        <div className="font-medium text-gray-800">{suggestion}</div>
+                        {routes.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {routes.map((route, i) => (
+                              <div 
+                                key={i} 
+                                className="text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
+                                style={{
+                                  backgroundColor: route.color ? `${route.color}15` : '#e5e7eb', 
+                                  color: route.color || '#4b5563',
+                                  borderColor: route.color
+                                }}
+                              >
+                                <Bus className="h-2.5 w-2.5" />
+                                <span>{route.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -262,19 +301,42 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
               </div>
             </div>
             {showToSuggestions && toSuggestions && toSuggestions.length > 0 && (
-              <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-60 overflow-auto animate-fade-in">
-                {toSuggestions.map((suggestion, index) => (
-                  <div 
-                    key={index}
-                    className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm transition-colors duration-200"
-                    onClick={() => {
-                      setTo(suggestion);
-                      setShowToSuggestions(false);
-                    }}
-                  >
-                    {suggestion}
-                  </div>
-                ))}
+              <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-lg border border-gray-200 max-h-80 overflow-auto animate-fade-in">
+                {toSuggestions.map((suggestion, index) => {
+                  const routes = getRoutesForSuggestion(suggestion);
+                  return (
+                    <div 
+                      key={index}
+                      className="hover:bg-blue-50 cursor-pointer transition-colors duration-200"
+                      onClick={() => {
+                        setTo(suggestion);
+                        setShowToSuggestions(false);
+                      }}
+                    >
+                      <div className="px-4 py-2 text-sm">
+                        <div className="font-medium text-gray-800">{suggestion}</div>
+                        {routes.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {routes.map((route, i) => (
+                              <div 
+                                key={i} 
+                                className="text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
+                                style={{
+                                  backgroundColor: route.color ? `${route.color}15` : '#e5e7eb',
+                                  color: route.color || '#4b5563',
+                                  borderColor: route.color
+                                }}
+                              >
+                                <Bus className="h-2.5 w-2.5" />
+                                <span>{route.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

@@ -155,38 +155,49 @@ const RouteIntersections: React.FC = () => {
             </div>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-              {point.routes.map((route, routeIndex) => (
-                <div 
-                  key={routeIndex}
-                  className={`flex items-center px-2 py-1.5 rounded ${
-                    isVersion2 
-                      ? 'bg-black/30 border border-white/5' 
-                      : 'bg-white border border-gray-100'
-                  }`}
-                  style={route.color ? { borderColor: `${route.color}50` } : {}}
-                >
+              {point.routes.map((route, routeIndex) => {
+                const routeColor = route.color || "#0EA5E9";
+                return (
                   <div 
-                    className="p-1 rounded-md mr-2"
-                    style={route.color ? { backgroundColor: route.color } : {
-                      backgroundColor: isVersion2 ? '#0ea5e9' : '#0ea5e9'
+                    key={routeIndex}
+                    className={`flex items-center px-2 py-1.5 rounded ${
+                      isVersion2 
+                        ? 'bg-black/30 border border-white/5' 
+                        : 'bg-white border border-gray-100'
+                    }`}
+                    style={{
+                      borderColor: route.color ? `${route.color}50` : undefined,
+                      borderLeft: `2px solid ${routeColor}`
                     }}
                   >
-                    <Bus className="h-3 w-3 text-white" />
-                  </div>
-                  <span className={`text-sm ${isVersion2 ? 'text-white/90' : 'text-gray-700'}`}>
-                    {route.name}
-                  </span>
-                  {route.type && (
-                    <span className={`ml-auto text-xs px-1.5 py-0.5 rounded ${
-                      isVersion2 
-                        ? 'bg-white/10 text-white/70' 
-                        : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      {route.type}
+                    <div 
+                      className="p-1 rounded-md mr-2"
+                      style={{ backgroundColor: route.color || "#0EA5E9" }}
+                    >
+                      <Bus className="h-3 w-3 text-white" />
+                    </div>
+                    <span 
+                      className={`text-sm ${isVersion2 ? 'text-white/90' : 'text-gray-700'}`}
+                      style={{ color: !isVersion2 && route.color ? route.color : undefined }}
+                    >
+                      {route.name}
                     </span>
-                  )}
-                </div>
-              ))}
+                    {route.type && (
+                      <span className={`ml-auto text-xs px-1.5 py-0.5 rounded ${
+                        isVersion2 
+                          ? 'bg-white/10 text-white/70' 
+                          : 'bg-gray-100 text-gray-600'
+                      }`}
+                      style={{
+                        backgroundColor: !isVersion2 && route.color ? `${route.color}20` : undefined,
+                        color: !isVersion2 && route.color ? route.color : undefined 
+                      }}>
+                        {route.type}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
             
             <div className="mt-3">
@@ -207,14 +218,14 @@ const RouteIntersections: React.FC = () => {
                       <CornerDownRight className="h-3 w-3 mr-1" />
                       <span 
                         className="font-medium"
-                        style={fromRoute.color ? { color: fromRoute.color } : {}}
+                        style={{ color: fromRoute.color || undefined }}
                       >
                         {fromRoute.name}
                       </span>
                       <ArrowRight className="h-3 w-3 mx-1" />
                       <span 
                         className="font-medium"
-                        style={toRoute.color ? { color: toRoute.color } : {}}
+                        style={{ color: toRoute.color || undefined }}
                       >
                         {toRoute.name}
                       </span>
