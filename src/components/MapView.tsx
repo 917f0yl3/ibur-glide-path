@@ -26,16 +26,19 @@ const MapView = () => {
     // Load Mapbox GL JS from CDN
     if (window.mapboxgl) {
       // If already loaded, use it directly
+      console.log('Mapbox already loaded in window object');
       setIsMapboxLoaded(true);
       initializeMap();
       return;
     }
     
+    console.log('Loading Mapbox from CDN...');
     const script = document.createElement('script');
     script.src = 'https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js';
     script.async = true;
     
     script.onload = () => {
+      console.log('Mapbox script loaded successfully');
       // Load CSS for Mapbox
       const link = document.createElement('link');
       link.href = 'https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css';
@@ -49,6 +52,7 @@ const MapView = () => {
     };
     
     script.onerror = () => {
+      console.error('Failed to load Mapbox script');
       setMapError('Failed to load Mapbox library');
       toast.error('Could not load map library');
     };
@@ -66,6 +70,7 @@ const MapView = () => {
   useEffect(() => {
     if (mapLoaded && busRoutes.length > 0) {
       try {
+        console.log('Adding routes to map...');
         addRoutesToMap();
       } catch (error) {
         console.error('Error adding routes to map:', error);
@@ -76,18 +81,26 @@ const MapView = () => {
   }, [mapLoaded, busRoutes]);
   
   const initializeMap = () => {
-    if (!mapContainer.current || !window.mapboxgl) return;
+    if (!mapContainer.current || !window.mapboxgl) {
+      console.error('Map container ref or mapboxgl not available');
+      setMapError('Map initialization failed');
+      return;
+    }
     
+    console.log('Initializing map...');
     const mapboxgl = window.mapboxgl;
     
     // Public token - using a well-known public demo token
     mapboxgl.accessToken = 'pk.eyJ1IjoiZXhhbXBsZXMiLCJhIjoiY2p0MG01MXRqMW45cjQzb2R6b2ptc3J4MSJ9.zA2W0IkI0c6KaAhJfk9bWg';
     
     try {
+      // Remove existing map instance if it exists
       if (map.current) {
+        console.log('Removing existing map instance');
         map.current.remove();
       }
       
+      console.log('Creating new map instance');
       map.current = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
@@ -125,6 +138,17 @@ const MapView = () => {
   
   const addRoutesToMap = () => {
     if (!map.current || !mapLoaded) return;
+    
+    // Clear existing sources and layers first
+    busRoutes.forEach((route: BusRoute) => {
+      const routeId = route.id;
+      if (map.current.getLayer(`route-${routeId}`)) {
+        map.current.removeLayer(`route-${routeId}`);
+      }
+      if (map.current.getSource(`route-${routeId}`)) {
+        map.current.removeSource(`route-${routeId}`);
+      }
+    });
     
     // Create a central reference for bus stops to avoid duplicates
     const allStops = new Map();
