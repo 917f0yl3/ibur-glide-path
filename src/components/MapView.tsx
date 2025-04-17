@@ -1,13 +1,13 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import { useBus, BusRoute } from '../context/BusContext';
 import { toast } from 'sonner';
 import { AlertCircle } from 'lucide-react';
 
-// MapboxGL will be loaded from CDN
+// Google Maps will be loaded from CDN
 declare global {
   interface Window {
-    mapboxgl: any;
+    google: any;
+    initMap: () => void;
   }
 }
 
@@ -17,58 +17,83 @@ const MapView = () => {
   const { busRoutes } = useBus();
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
-  const [isMapboxLoaded, setIsMapboxLoaded] = useState(false);
+  const [isScriptLoaded, setIsScriptLoaded] = useState(false);
   
   // Islamabad coordinates
-  const center = [73.0479, 33.6844];
+  const center = { lat: 33.6844, lng: 73.0479 };
+  
+  // Function to initialize the map - will be called by the Google Maps callback
+  window.initMap = () => {
+    console.log('Google Maps callback fired');
+    setIsScriptLoaded(true);
+  };
   
   useEffect(() => {
-    // Load Mapbox GL JS from CDN
-    if (window.mapboxgl) {
-      // If already loaded, use it directly
-      console.log('Mapbox already loaded in window object');
-      setIsMapboxLoaded(true);
-      initializeMap();
-      return;
+    // Clean up function to remove any existing script and map instance
+    const cleanup = () => {
+      // Remove the script if it exists
+      const scripts = document.querySelectorAll('script[src*="maps.googleapis.com"]');
+      scripts.forEach(script => script.remove());
+      
+      // Reset map instance
+      map.current = null;
+    };
+    
+    // Load Google Maps API if not already loaded
+    if (!window.google || !window.google.maps) {
+      console.log('Loading Google Maps script...');
+      cleanup();
+      
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNGg&callback=initMap`;
+      script.async = true;
+      script.defer = true;
+      
+      script.onerror = () => {
+        console.error('Failed to load Google Maps script');
+        setMapError('Failed to load map library');
+        toast.error('Could not load map library');
+      };
+      
+      document.body.appendChild(script);
+    } else {
+      console.log('Google Maps already loaded');
+      setIsScriptLoaded(true);
     }
     
-    console.log('Loading Mapbox from CDN...');
-    const script = document.createElement('script');
-    script.src = 'https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js';
-    script.async = true;
-    
-    script.onload = () => {
-      console.log('Mapbox script loaded successfully');
-      // Load CSS for Mapbox
-      const link = document.createElement('link');
-      link.href = 'https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css';
-      link.rel = 'stylesheet';
-      document.head.appendChild(link);
-      
-      setIsMapboxLoaded(true);
-      setTimeout(() => {
-        initializeMap();
-      }, 500); // Small delay to ensure library is fully initialized
-    };
-    
-    script.onerror = () => {
-      console.error('Failed to load Mapbox script');
-      setMapError('Failed to load Mapbox library');
-      toast.error('Could not load map library');
-    };
-    
-    document.body.appendChild(script);
-    
-    return () => {
-      // Clean up
-      if (map.current) {
-        map.current.remove();
-      }
-    };
+    return cleanup;
   }, []);
   
+  // Initialize map when script is loaded
   useEffect(() => {
-    if (mapLoaded && busRoutes.length > 0) {
+    if (isScriptLoaded && mapContainer.current && !map.current) {
+      try {
+        console.log('Initializing Google Map...');
+        // Create the map instance
+        map.current = new window.google.maps.Map(mapContainer.current, {
+          center,
+          zoom: 11,
+          mapTypeId: window.google.maps.MapTypeId.ROADMAP,
+          mapTypeControl: true,
+          streetViewControl: true,
+          fullscreenControl: true,
+        });
+        
+        // Set map as loaded
+        setMapLoaded(true);
+        setMapError(null);
+        toast.success('Map loaded successfully!');
+      } catch (error) {
+        console.error('Error initializing map:', error);
+        setMapError('Failed to initialize map');
+        toast.error('Error initializing map');
+      }
+    }
+  }, [isScriptLoaded]);
+  
+  // Add routes to map whenever busRoutes changes or map loads
+  useEffect(() => {
+    if (mapLoaded && busRoutes.length > 0 && map.current) {
       try {
         console.log('Adding routes to map...');
         addRoutesToMap();
@@ -80,75 +105,25 @@ const MapView = () => {
     }
   }, [mapLoaded, busRoutes]);
   
-  const initializeMap = () => {
-    if (!mapContainer.current || !window.mapboxgl) {
-      console.error('Map container ref or mapboxgl not available');
-      setMapError('Map initialization failed');
-      return;
-    }
-    
-    console.log('Initializing map...');
-    const mapboxgl = window.mapboxgl;
-    
-    // Public token - using a well-known public demo token
-    mapboxgl.accessToken = 'pk.eyJ1IjoiZXhhbXBsZXMiLCJhIjoiY2p0MG01MXRqMW45cjQzb2R6b2ptc3J4MSJ9.zA2W0IkI0c6KaAhJfk9bWg';
-    
-    try {
-      // Remove existing map instance if it exists
-      if (map.current) {
-        console.log('Removing existing map instance');
-        map.current.remove();
-      }
-      
-      console.log('Creating new map instance');
-      map.current = new mapboxgl.Map({
-        container: mapContainer.current,
-        style: 'mapbox://styles/mapbox/streets-v12',
-        center: center,
-        zoom: 11,
-        pitch: 30,
-        attributionControl: true,
-        preserveDrawingBuffer: true
-      });
-      
-      // Add navigation controls
-      map.current.addControl(
-        new mapboxgl.NavigationControl(),
-        'top-right'
-      );
-      
-      map.current.once('load', () => {
-        console.log('Map loaded event fired');
-        setMapLoaded(true);
-        setMapError(null);
-        toast.success('Map loaded successfully!');
-      });
-      
-      map.current.on('error', (err: any) => {
-        console.error('Map error:', err);
-        setMapError('Error loading map data');
-        toast.error('Error loading map. Please try again later.');
-      });
-    } catch (error) {
-      console.error('Failed to initialize map:', error);
-      setMapError('Failed to initialize map');
-      toast.error('Failed to load map. Please check your connection.');
-    }
-  };
-  
+  // Function to add routes to the map
   const addRoutesToMap = () => {
-    if (!map.current || !mapLoaded) return;
+    if (!map.current || !mapLoaded || !window.google) return;
     
-    // Clear existing sources and layers first
-    busRoutes.forEach((route: BusRoute) => {
-      const routeId = route.id;
-      if (map.current.getLayer(`route-${routeId}`)) {
-        map.current.removeLayer(`route-${routeId}`);
-      }
-      if (map.current.getSource(`route-${routeId}`)) {
-        map.current.removeSource(`route-${routeId}`);
-      }
-    });
+    // Clear existing markers
+    if (map.current.markers) {
+      map.current.markers.forEach((marker: any) => {
+        marker.setMap(null);
+      });
+    }
+    map.current.markers = [];
+    
+    // Clear existing polylines
+    if (map.current.polylines) {
+      map.current.polylines.forEach((line: any) => {
+        line.setMap(null);
+      });
+    }
+    map.current.polylines = [];
     
     // Create a central reference for bus stops to avoid duplicates
     const allStops = new Map();
@@ -161,48 +136,30 @@ const MapView = () => {
       const routeId = route.id;
       
       // Generate synthetic coordinates for stops since we don't have real GPS data
-      // This creates a visually appealing route path based on stop names
       const coordinates = generateSyntheticRoute(route.stops, center, routeId);
       
-      // Check if the source already exists and remove it if it does
-      if (map.current.getSource(`route-${routeId}`)) {
-        map.current.removeLayer(`route-${routeId}`);
-        map.current.removeSource(`route-${routeId}`);
-      }
+      // Create Google Maps LatLng objects
+      const path = coordinates.map(coord => ({
+        lat: coord[1],
+        lng: coord[0]
+      }));
       
-      // Add route line
-      map.current.addSource(`route-${routeId}`, {
-        type: 'geojson',
-        data: {
-          type: 'Feature',
-          properties: {
-            name: route.name,
-            color: lineColor,
-            type: route.type || 'FR'
-          },
-          geometry: {
-            type: 'LineString',
-            coordinates: coordinates
-          }
-        }
+      // Add the route polyline
+      const polyline = new window.google.maps.Polyline({
+        path: path,
+        geodesic: true,
+        strokeColor: lineColor,
+        strokeOpacity: 0.8,
+        strokeWeight: 4
       });
       
-      map.current.addLayer({
-        id: `route-${routeId}`,
-        type: 'line',
-        source: `route-${routeId}`,
-        layout: {
-          'line-join': 'round',
-          'line-cap': 'round'
-        },
-        paint: {
-          'line-color': lineColor,
-          'line-width': 4,
-          'line-opacity': 0.8
-        }
-      });
+      polyline.setMap(map.current);
       
-      // Add stops as points on the map
+      // Store polyline for later cleanup
+      if (!map.current.polylines) map.current.polylines = [];
+      map.current.polylines.push(polyline);
+      
+      // Process stops
       route.stops.forEach((stop, index) => {
         // Use synthetic coordinates
         const coord = coordinates[index];
@@ -210,7 +167,7 @@ const MapView = () => {
         // Store stops in our reference to avoid duplicates
         if (!allStops.has(stop)) {
           allStops.set(stop, {
-            coord,
+            coord: { lat: coord[1], lng: coord[0] },
             routes: [{ id: route.id, name: route.name, color: lineColor }]
           });
         } else {
@@ -229,23 +186,37 @@ const MapView = () => {
         `<span style="color:${r.color}">${r.name}</span>`
       ).join(', ');
       
-      const popup = new window.mapboxgl.Popup({ offset: 25 }).setHTML(
-        `<h3 class="font-bold">${stopName}</h3>
-         <p>Routes: ${routesText}</p>`
-      );
+      const infoWindow = new window.google.maps.InfoWindow({
+        content: `<div><h3 style="font-weight:bold;margin-bottom:4px;">${stopName}</h3>
+                 <p>Routes: ${routesText}</p></div>`
+      });
       
-      new window.mapboxgl.Marker({
-        color: data.routes.length > 1 ? '#000000' : data.routes[0].color
-      })
-        .setLngLat(data.coord)
-        .setPopup(popup)
-        .addTo(map.current);
+      const marker = new window.google.maps.Marker({
+        position: data.coord,
+        map: map.current,
+        title: stopName,
+        icon: {
+          path: window.google.maps.SymbolPath.CIRCLE,
+          fillColor: data.routes.length > 1 ? '#000000' : data.routes[0].color,
+          fillOpacity: 0.8,
+          strokeWeight: 1,
+          strokeColor: '#ffffff',
+          scale: 7
+        }
+      });
+      
+      marker.addListener('click', () => {
+        infoWindow.open(map.current, marker);
+      });
+      
+      // Store marker for later cleanup
+      if (!map.current.markers) map.current.markers = [];
+      map.current.markers.push(marker);
     });
   };
   
-  // Function to generate synthetic coordinates for stops
-  // In a real application, you would use actual GPS coordinates from a database
-  const generateSyntheticRoute = (stops: string[], centerPoint: number[], routeId: string) => {
+  // Function to generate synthetic coordinates for stops (same as before)
+  const generateSyntheticRoute = (stops: string[], centerPoint: {lat: number, lng: number}, routeId: string) => {
     // Use a seeded random based on route ID for consistent generation
     const seedValue = routeId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
     
@@ -273,8 +244,8 @@ const MapView = () => {
         const angle = startAngle + progress * Math.PI * (seededRandom(seedValue + index) > 0.5 ? 1 : -1);
         const distance = length * progress;
         
-        const lng = centerPoint[0] + Math.cos(angle) * distance;
-        const lat = centerPoint[1] + Math.sin(angle) * distance;
+        const lng = centerPoint.lng + Math.cos(angle) * distance;
+        const lat = centerPoint.lat + Math.sin(angle) * distance;
         
         coordinates.push([lng, lat]);
       });
@@ -284,8 +255,8 @@ const MapView = () => {
       
       stops.forEach((_, index) => {
         const progress = index / (stops.length - 1);
-        const lng = centerPoint[0] + (airportDirection[0] - centerPoint[0]) * progress;
-        const lat = centerPoint[1] + (airportDirection[1] - centerPoint[1]) * progress;
+        const lng = centerPoint.lng + (airportDirection[0] - centerPoint.lng) * progress;
+        const lat = centerPoint.lat + (airportDirection[1] - centerPoint.lat) * progress;
         
         // Add some small variation
         const jitter = 0.002 * (seededRandom(seedValue + index) - 0.5);
@@ -293,8 +264,8 @@ const MapView = () => {
       });
     } else {
       // Regular routes have more variation and curves
-      let currentLng = centerPoint[0] + (seededRandom(seedValue) - 0.5) * 0.05;
-      let currentLat = centerPoint[1] + (seededRandom(seedValue + 1) - 0.5) * 0.05;
+      let currentLng = centerPoint.lng + (seededRandom(seedValue) - 0.5) * 0.05;
+      let currentLat = centerPoint.lat + (seededRandom(seedValue + 1) - 0.5) * 0.05;
       
       stops.forEach((stop, index) => {
         // Add some randomness but keep within reasonable bounds
@@ -322,7 +293,7 @@ const MapView = () => {
     <div className="w-full h-full relative">
       <div ref={mapContainer} className="w-full h-full rounded-lg" />
       
-      {!isMapboxLoaded && (
+      {!isScriptLoaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 bg-opacity-70 dark:bg-opacity-70 rounded-lg">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-bus-primary mx-auto"></div>
@@ -331,7 +302,7 @@ const MapView = () => {
         </div>
       )}
       
-      {isMapboxLoaded && !mapLoaded && !mapError && (
+      {isScriptLoaded && !mapLoaded && !mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 bg-opacity-70 dark:bg-opacity-70 rounded-lg">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-bus-primary mx-auto"></div>
@@ -350,7 +321,13 @@ const MapView = () => {
               onClick={() => {
                 setMapError(null);
                 setMapLoaded(false);
-                setTimeout(() => initializeMap(), 1000);
+                setIsScriptLoaded(false);
+                // Reinitialize Google Maps
+                const script = document.createElement('script');
+                script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNGg&callback=initMap`;
+                script.async = true;
+                script.defer = true;
+                document.body.appendChild(script);
               }}
               className="px-4 py-2 bg-bus-primary text-white rounded-md hover:bg-bus-accent transition-colors"
             >
