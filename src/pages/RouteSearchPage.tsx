@@ -6,12 +6,14 @@ import RouteSearch from '../components/RouteSearch';
 import LoadingAnimation from '../components/LoadingAnimation';
 import MobileNavbar from '../components/MobileNavbar';
 import { useIsMobile } from '../hooks/use-mobile';
+import { useLanguage } from '../context/LanguageContext';
 import { Search } from 'lucide-react';
 
 const RouteSearchPage = () => {
   const [loading, setLoading] = useState(true);
   const location = useLocation();
   const isMobile = useIsMobile();
+  const { t } = useLanguage();
 
   useEffect(() => {
     // Simulate loading
