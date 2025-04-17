@@ -13,6 +13,7 @@ import NotFound from "./pages/NotFound";
 import SingleBusRoutePage from "./pages/SingleBusRoutePage";
 import RouteSearchPage from "./pages/RouteSearchPage";
 import FeedbackPage from "./pages/FeedbackPage";
+import GeoViewPage from "./pages/GeoViewPage";
 
 const queryClient = new QueryClient();
 
@@ -31,6 +32,7 @@ const App = () => (
               <Route path="/route-search" element={<RouteSearchPage />} />
               <Route path="/single-bus" element={<SingleBusRoutePage />} />
               <Route path="/feedback" element={<FeedbackPage />} />
+              <Route path="/geo-view" element={<GeoViewPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
