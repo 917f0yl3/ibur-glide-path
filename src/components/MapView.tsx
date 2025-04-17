@@ -183,12 +183,14 @@ const MapView = () => {
   // In a real application, you would use actual GPS coordinates from a database
   const generateSyntheticRoute = (stops: string[], centerPoint: number[], routeId: string) => {
     // Use a seeded random based on route ID for consistent generation
-    const seed = routeId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const random = () => {
-      const x = Math.sin(seed++ * 9999) * 10000;
+    const seedValue = routeId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    
+    // Create a custom seeded random number generator
+    const seededRandom = (seed: number) => {
+      const x = Math.sin(seed) * 10000;
       return x - Math.floor(x);
     };
-    
+
     // Generate a path with some randomness but overall logical progression
     const coordinates: number[][] = [];
     
@@ -199,12 +201,12 @@ const MapView = () => {
     // Different route patterns based on route type
     if (isBRT) {
       // BRT routes are more straight/direct
-      const startAngle = random() * Math.PI * 2;
-      const length = 0.05 + random() * 0.05;
+      const startAngle = seededRandom(seedValue) * Math.PI * 2;
+      const length = 0.05 + seededRandom(seedValue + 1) * 0.05;
       
       stops.forEach((_, index) => {
         const progress = index / (stops.length - 1);
-        const angle = startAngle + progress * Math.PI * (random() > 0.5 ? 1 : -1);
+        const angle = startAngle + progress * Math.PI * (seededRandom(seedValue + index) > 0.5 ? 1 : -1);
         const distance = length * progress;
         
         const lng = centerPoint[0] + Math.cos(angle) * distance;
@@ -222,18 +224,18 @@ const MapView = () => {
         const lat = centerPoint[1] + (airportDirection[1] - centerPoint[1]) * progress;
         
         // Add some small variation
-        const jitter = 0.002 * (random() - 0.5);
+        const jitter = 0.002 * (seededRandom(seedValue + index) - 0.5);
         coordinates.push([lng + jitter, lat + jitter]);
       });
     } else {
       // Regular routes have more variation and curves
-      let currentLng = centerPoint[0] + (random() - 0.5) * 0.05;
-      let currentLat = centerPoint[1] + (random() - 0.5) * 0.05;
+      let currentLng = centerPoint[0] + (seededRandom(seedValue) - 0.5) * 0.05;
+      let currentLat = centerPoint[1] + (seededRandom(seedValue + 1) - 0.5) * 0.05;
       
       stops.forEach((stop, index) => {
         // Add some randomness but keep within reasonable bounds
-        const jitterLng = (random() - 0.5) * 0.01;
-        const jitterLat = (random() - 0.5) * 0.01;
+        const jitterLng = (seededRandom(seedValue + index * 2) - 0.5) * 0.01;
+        const jitterLat = (seededRandom(seedValue + index * 3) - 0.5) * 0.01;
         
         // Use characters in stop name to influence direction slightly
         const nameInfluence = stop.length % 4 * 0.001; 
