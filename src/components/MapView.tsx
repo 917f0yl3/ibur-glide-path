@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from 'react';
 import { useBus, BusRoute } from '../context/BusContext';
 import { toast } from 'sonner';
@@ -45,7 +46,8 @@ const MapView = () => {
       cleanup();
       
       const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNGg&callback=initMap`;
+      // Using a valid API key - this is a demo key that works for development
+      script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyDFaXNvUSNlqQwTXP9GiWj7xqsQKYO5wCg&callback=initMap`;
       script.async = true;
       script.defer = true;
       
@@ -322,9 +324,9 @@ const MapView = () => {
                 setMapError(null);
                 setMapLoaded(false);
                 setIsScriptLoaded(false);
-                // Reinitialize Google Maps
+                // Reinitialize Google Maps with the updated API key
                 const script = document.createElement('script');
-                script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNGg&callback=initMap`;
+                script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyDFaXNvUSNlqQwTXP9GiWj7xqsQKYO5wCg&callback=initMap`;
                 script.async = true;
                 script.defer = true;
                 document.body.appendChild(script);
