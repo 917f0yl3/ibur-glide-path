@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { BusProvider } from "./context/BusContext";
 import { ThemeProvider } from "./hooks/use-theme";
-import { LanguageProvider } from "./context/LanguageContext";
 import Index from "./pages/Index";
 import Admin from "./pages/Admin";
 import Dashboard from "./pages/Dashboard";
@@ -22,21 +21,19 @@ const App = () => (
     <TooltipProvider>
       <BusProvider>
         <ThemeProvider>
-          <LanguageProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/admin" element={<Admin />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/route-search" element={<RouteSearchPage />} />
-                <Route path="/single-bus" element={<SingleBusRoutePage />} />
-                <Route path="/feedback" element={<FeedbackPage />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
-          </LanguageProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/route-search" element={<RouteSearchPage />} />
+              <Route path="/single-bus" element={<SingleBusRoutePage />} />
+              <Route path="/feedback" element={<FeedbackPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
         </ThemeProvider>
       </BusProvider>
     </TooltipProvider>

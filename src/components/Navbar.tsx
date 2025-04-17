@@ -5,8 +5,6 @@ import { Bus, Search, Map, LayoutDashboard, User, Menu, X, Sparkles, Bell, Home 
 import { useBus } from '../context/BusContext';
 import { useIsMobile } from '../hooks/use-mobile';
 import { useTheme } from '../hooks/use-theme';
-import { useLanguage } from '../context/LanguageContext';
-import LanguageToggle from './LanguageToggle';
 
 const Navbar: React.FC = () => {
   const location = useLocation();
@@ -15,7 +13,6 @@ const Navbar: React.FC = () => {
   const [hasUrgentNews, setHasUrgentNews] = useState(false);
   const isMobile = useIsMobile();
   const { isVersion2, toggleVersion } = useTheme();
-  const { t } = useLanguage();
 
   useEffect(() => {
     setHasUrgentNews(newsUpdates.some(update => update.isUrgent));
@@ -31,27 +28,27 @@ const Navbar: React.FC = () => {
 
   const navItems = [
     { 
-      name: t('home'), 
+      name: 'Home', 
       path: '/', 
       icon: <Home className="h-5 w-5" />
     },
     { 
-      name: t('routeSearch'), 
+      name: 'Route Search', 
       path: '/route-search', 
       icon: <Search className="h-5 w-5" />
     },
     { 
-      name: t('busRoutes'), 
+      name: 'Bus Routes', 
       path: '/single-bus', 
       icon: <Map className="h-5 w-5" />
     },
     { 
-      name: t('dashboard'), 
+      name: 'Dashboard', 
       path: '/dashboard', 
       icon: <LayoutDashboard className="h-5 w-5" />
     },
     { 
-      name: t('admin'), 
+      name: 'Admin', 
       path: '/admin', 
       icon: <User className="h-5 w-5" />
     }
@@ -86,7 +83,7 @@ const Navbar: React.FC = () => {
                       ? 'text-gradient-primary ml-3' 
                       : 'text-bus-dark ml-2'
                     }`}>
-                    {t('appTitle')}
+                    BusConnect
                   </span>
                 </Link>
               </div>
@@ -109,14 +106,11 @@ const Navbar: React.FC = () => {
                   >
                     {item.icon}
                     <span className="ml-2">{item.name}</span>
-                    {item.name === t('dashboard') && hasUrgentNews && (
+                    {item.name === 'Dashboard' && hasUrgentNews && (
                       <span className={`ml-2 flex h-2 w-2 rounded-full ${isVersion2 ? 'bg-red-400 animate-pulse' : 'bg-red-500'}`}></span>
                     )}
                   </Link>
                 ))}
-                
-                {/* Language Toggle */}
-                <LanguageToggle />
                 
                 {/* 2.0 Version Toggle Button */}
                 <button
@@ -177,14 +171,11 @@ const Navbar: React.FC = () => {
                 >
                   {item.icon}
                   <span className="ml-2">{item.name}</span>
-                  {item.name === t('dashboard') && hasUrgentNews && (
+                  {item.name === 'Dashboard' && hasUrgentNews && (
                     <span className={`ml-2 flex h-2 w-2 rounded-full ${isVersion2 ? 'bg-red-400 animate-pulse' : 'bg-red-500'}`}></span>
                   )}
                 </Link>
               ))}
-              
-              {/* Language Toggle - Mobile */}
-              <LanguageToggle />
               
               {/* 2.0 Version Toggle Button - Mobile */}
               <button

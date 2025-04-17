@@ -4,14 +4,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { useIsMobile } from '../hooks/use-mobile';
 import { Home, Search, Map, Bell, Bus, Sparkles } from 'lucide-react';
 import { useTheme } from '../hooks/use-theme';
-import { useLanguage } from '../context/LanguageContext';
-import LanguageToggle from './LanguageToggle';
 
 const MobileNavbar = () => {
   const location = useLocation();
   const isMobile = useIsMobile();
   const { isVersion2, toggleVersion } = useTheme();
-  const { t } = useLanguage();
 
   if (!isMobile) return null;
 
@@ -21,22 +18,22 @@ const MobileNavbar = () => {
 
   const navItems = [
     { 
-      name: t('home'), 
+      name: 'Home', 
       path: '/', 
       icon: <Home className="h-5 w-5" />
     },
     { 
-      name: t('search'), 
+      name: 'Search', 
       path: '/route-search', 
       icon: <Search className="h-5 w-5" />
     },
     { 
-      name: t('find'), 
+      name: 'Find', 
       path: '/single-bus', 
       icon: <Map className="h-5 w-5" />
     },
     { 
-      name: t('updates'), 
+      name: 'Updates', 
       path: '/feedback', 
       icon: <Bell className="h-5 w-5" />
     }
@@ -50,30 +47,20 @@ const MobileNavbar = () => {
           : 'bg-white border-gray-100'
         } px-5 py-3 rounded-2xl shadow-xl flex items-center justify-between w-[80%] max-w-sm border`}>
         
-        <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 z-10 flex gap-2">
-          <button 
-            onClick={toggleVersion} 
-            className={`${
-              isVersion2 
-                ? 'bg-gradient-to-r from-bus-primary via-bus-accent to-bus-light animate-pulse shadow-xl' 
-                : 'bg-bus-primary'
-            } rounded-full p-2 shadow-lg transition-all duration-500`}
-          >
-            {isVersion2 ? (
-              <Sparkles className="h-5 w-5 text-white" />
-            ) : (
-              <Bus className="h-5 w-5 text-white" />
-            )}
-          </button>
-          
-          <div className={`${
+        <button 
+          onClick={toggleVersion} 
+          className={`absolute -top-3 left-1/2 transform -translate-x-1/2 z-10 ${
             isVersion2 
-              ? 'bg-gradient-to-r from-bus-primary via-bus-accent to-bus-light shadow-xl' 
-              : 'bg-gray-800'
-          } rounded-full shadow-lg transition-all duration-500`}>
-            <LanguageToggle variant="minimal" />
-          </div>
-        </div>
+              ? 'bg-gradient-to-r from-bus-primary via-bus-accent to-bus-light animate-pulse shadow-xl' 
+              : 'bg-bus-primary'
+          } rounded-full p-2 shadow-lg transition-all duration-500`}
+        >
+          {isVersion2 ? (
+            <Sparkles className="h-5 w-5 text-white" />
+          ) : (
+            <Bus className="h-5 w-5 text-white" />
+          )}
+        </button>
         
         <div className="flex w-full justify-between items-center mt-1">
           {navItems.map((item) => (
