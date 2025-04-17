@@ -1,6 +1,8 @@
+
 import React, { useEffect, useRef, useState } from 'react';
 import { useBus, BusRoute } from '../context/BusContext';
 import { toast } from 'sonner';
+import { AlertCircle } from 'lucide-react';
 
 // MapboxGL will be loaded from CDN
 declare global {
@@ -14,12 +16,21 @@ const MapView = () => {
   const map = useRef<any>(null);
   const { busRoutes } = useBus();
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [isMapboxLoaded, setIsMapboxLoaded] = useState(false);
   
   // Islamabad coordinates
   const center = [73.0479, 33.6844];
   
   useEffect(() => {
     // Load Mapbox GL JS from CDN
+    if (window.mapboxgl) {
+      // If already loaded, use it directly
+      setIsMapboxLoaded(true);
+      initializeMap();
+      return;
+    }
+    
     const script = document.createElement('script');
     script.src = 'https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js';
     script.async = true;
@@ -31,7 +42,15 @@ const MapView = () => {
       link.rel = 'stylesheet';
       document.head.appendChild(link);
       
-      initializeMap();
+      setIsMapboxLoaded(true);
+      setTimeout(() => {
+        initializeMap();
+      }, 500); // Small delay to ensure library is fully initialized
+    };
+    
+    script.onerror = () => {
+      setMapError('Failed to load Mapbox library');
+      toast.error('Could not load map library');
     };
     
     document.body.appendChild(script);
@@ -46,26 +65,37 @@ const MapView = () => {
   
   useEffect(() => {
     if (mapLoaded && busRoutes.length > 0) {
-      addRoutesToMap();
+      try {
+        addRoutesToMap();
+      } catch (error) {
+        console.error('Error adding routes to map:', error);
+        setMapError('Failed to display routes on map');
+        toast.error('Error displaying routes. Please try again.');
+      }
     }
   }, [mapLoaded, busRoutes]);
   
   const initializeMap = () => {
-    if (!mapContainer.current) return;
+    if (!mapContainer.current || !window.mapboxgl) return;
     
     const mapboxgl = window.mapboxgl;
     
-    // Public token - normally this would be stored in environment variables
-    // Using a public demo token for demonstration
+    // Public token - using a well-known public demo token
     mapboxgl.accessToken = 'pk.eyJ1IjoiZXhhbXBsZXMiLCJhIjoiY2p0MG01MXRqMW45cjQzb2R6b2ptc3J4MSJ9.zA2W0IkI0c6KaAhJfk9bWg';
     
     try {
+      if (map.current) {
+        map.current.remove();
+      }
+      
       map.current = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/streets-v12',
         center: center,
         zoom: 11,
         pitch: 30,
+        attributionControl: true,
+        preserveDrawingBuffer: true
       });
       
       // Add navigation controls
@@ -74,17 +104,21 @@ const MapView = () => {
         'top-right'
       );
       
-      map.current.on('style.load', () => {
+      map.current.once('load', () => {
+        console.log('Map loaded event fired');
         setMapLoaded(true);
+        setMapError(null);
         toast.success('Map loaded successfully!');
       });
       
       map.current.on('error', (err: any) => {
         console.error('Map error:', err);
+        setMapError('Error loading map data');
         toast.error('Error loading map. Please try again later.');
       });
     } catch (error) {
       console.error('Failed to initialize map:', error);
+      setMapError('Failed to initialize map');
       toast.error('Failed to load map. Please check your connection.');
     }
   };
@@ -105,6 +139,12 @@ const MapView = () => {
       // Generate synthetic coordinates for stops since we don't have real GPS data
       // This creates a visually appealing route path based on stop names
       const coordinates = generateSyntheticRoute(route.stops, center, routeId);
+      
+      // Check if the source already exists and remove it if it does
+      if (map.current.getSource(`route-${routeId}`)) {
+        map.current.removeLayer(`route-${routeId}`);
+        map.current.removeSource(`route-${routeId}`);
+      }
       
       // Add route line
       map.current.addSource(`route-${routeId}`, {
@@ -257,11 +297,41 @@ const MapView = () => {
   return (
     <div className="w-full h-full relative">
       <div ref={mapContainer} className="w-full h-full rounded-lg" />
-      {!mapLoaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 bg-opacity-50 rounded-lg">
+      
+      {!isMapboxLoaded && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 bg-opacity-70 dark:bg-opacity-70 rounded-lg">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-bus-primary mx-auto"></div>
-            <p className="mt-2 text-bus-primary font-medium">Loading map...</p>
+            <p className="mt-2 text-bus-primary font-medium">Loading map library...</p>
+          </div>
+        </div>
+      )}
+      
+      {isMapboxLoaded && !mapLoaded && !mapError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 bg-opacity-70 dark:bg-opacity-70 rounded-lg">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-bus-primary mx-auto"></div>
+            <p className="mt-2 text-bus-primary font-medium">Initializing map...</p>
+          </div>
+        </div>
+      )}
+      
+      {mapError && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 bg-opacity-70 dark:bg-opacity-70 rounded-lg">
+          <div className="text-center max-w-md p-6 bg-white dark:bg-gray-700 rounded-lg shadow-lg">
+            <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-red-600 dark:text-red-400 mb-2">Map Error</h3>
+            <p className="text-gray-700 dark:text-gray-300 mb-4">{mapError}</p>
+            <button 
+              onClick={() => {
+                setMapError(null);
+                setMapLoaded(false);
+                setTimeout(() => initializeMap(), 1000);
+              }}
+              className="px-4 py-2 bg-bus-primary text-white rounded-md hover:bg-bus-accent transition-colors"
+            >
+              Try Again
+            </button>
           </div>
         </div>
       )}
