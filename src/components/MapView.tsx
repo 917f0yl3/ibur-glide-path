@@ -44,10 +44,10 @@ const MapView = () => {
     if (!window.google || !window.google.maps) {
       console.log('Loading Google Maps script...');
       cleanup();
-      
+
+      // Add script to document head instead of body for better compatibility
       const script = document.createElement('script');
-      // Using a valid API key - this is a demo key that works for development
-      script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyDFaXNvUSNlqQwTXP9GiWj7xqsQKYO5wCg&callback=initMap`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyDFaXNvUSNlqQwTXP9GiWj7xqsQKYO5wCg&callback=initMap&v=weekly`;
       script.async = true;
       script.defer = true;
       
@@ -57,7 +57,7 @@ const MapView = () => {
         toast.error('Could not load map library');
       };
       
-      document.body.appendChild(script);
+      document.head.appendChild(script);
     } else {
       console.log('Google Maps already loaded');
       setIsScriptLoaded(true);
@@ -326,10 +326,10 @@ const MapView = () => {
                 setIsScriptLoaded(false);
                 // Reinitialize Google Maps with the updated API key
                 const script = document.createElement('script');
-                script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyDFaXNvUSNlqQwTXP9GiWj7xqsQKYO5wCg&callback=initMap`;
+                script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyDFaXNvUSNlqQwTXP9GiWj7xqsQKYO5wCg&callback=initMap&v=weekly`;
                 script.async = true;
                 script.defer = true;
-                document.body.appendChild(script);
+                document.head.appendChild(script);
               }}
               className="px-4 py-2 bg-bus-primary text-white rounded-md hover:bg-bus-accent transition-colors"
             >

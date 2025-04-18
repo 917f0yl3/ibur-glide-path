@@ -15,7 +15,16 @@ import RouteSearchPage from "./pages/RouteSearchPage";
 import FeedbackPage from "./pages/FeedbackPage";
 import GeoViewPage from "./pages/GeoViewPage";
 
-const queryClient = new QueryClient();
+// Create a new QueryClient instance with specific configuration
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+      staleTime: 5 * 60 * 1000,
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
