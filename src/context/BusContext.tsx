@@ -396,47 +396,38 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     for (const route of busRoutes) {
       if (!route.isActive) continue;
       
-      const fromStops = route.stops.filter(stop => 
-        stop.toLowerCase().includes(from)
+      const fromIndex = route.stops.findIndex(
+        stop => stop.toLowerCase().includes(from)
       );
-      const toStops = route.stops.filter(stop => 
-        stop.toLowerCase().includes(to)
+      const toIndex = route.stops.findIndex(
+        stop => stop.toLowerCase().includes(to)
       );
 
-      for (const fromStop of fromStops) {
-        for (const toStop of toStops) {
-          if (fromStop === toStop) continue;
-
-          const fromIndex = route.stops.indexOf(fromStop);
-          const toIndex = route.stops.indexOf(toStop);
-
-          if (fromIndex !== -1 && toIndex !== -1) {
-            if (fromIndex < toIndex) {
-              return {
-                direct: true,
-                routes: [{
-                  busId: route.id,
-                  busName: route.name,
-                  from: fromStop,
-                  to: toStop,
-                  stops: route.stops.slice(fromIndex, toIndex + 1),
-                  color: route.color
-                }]
-              };
-            } else if (fromIndex > toIndex) {
-              return {
-                direct: true,
-                routes: [{
-                  busId: route.id,
-                  busName: route.name,
-                  from: fromStop,
-                  to: toStop,
-                  stops: route.stops.slice(toIndex, fromIndex + 1).reverse(),
-                  color: route.color
-                }]
-              };
-            }
-          }
+      if (fromIndex !== -1 && toIndex !== -1) {
+        if (fromIndex < toIndex) {
+          return {
+            direct: true,
+            routes: [{
+              busId: route.id,
+              busName: route.name,
+              from: route.stops[fromIndex],
+              to: route.stops[toIndex],
+              stops: route.stops.slice(fromIndex, toIndex + 1),
+              color: route.color
+            }]
+          };
+        } else if (fromIndex > toIndex) {
+          return {
+            direct: true,
+            routes: [{
+              busId: route.id,
+              busName: route.name,
+              from: route.stops[fromIndex],
+              to: route.stops[toIndex],
+              stops: route.stops.slice(toIndex, fromIndex + 1).reverse(),
+              color: route.color
+            }]
+          };
         }
       }
     }
@@ -475,151 +466,12 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     
     const singleTransferRoutes: RouteResult[] = [];
     
-    const majorTransferHubs = [
-      "PIMS Hospital", "PIMS Metro Station", "Faizabad Metro Station", 
-      "IJP Metro Station", "G-9 Markaz", "Saddar", "Karachi Company", 
-      "G-8 Markaz", "Aabpara", "Secretariat", "Zero Point", "F-8 Markaz"
-    ];
-
     for (const fromRoute of fromRoutes) {
       for (const toRoute of toRoutes) {
         if (fromRoute.routeId === toRoute.routeId) continue;
         
         const fromRouteFull = busRoutes.find(r => r.id === fromRoute.routeId)!;
         const toRouteFull = busRoutes.find(r => r.id === toRoute.routeId)!;
-        
-        for (const hub of majorTransferHubs) {
-          const fromHubIndex = fromRouteFull.stops.findIndex(
-            stop => stop.toLowerCase().includes(hub.toLowerCase())
-          );
-          
-          const toHubIndex = toRouteFull.stops.findIndex(
-            stop => stop.toLowerCase().includes(hub.toLowerCase())
-          );
-          
-          if (fromHubIndex !== -1 && toHubIndex !== -1) {
-            if (fromRoute.stopIndex < fromHubIndex) {
-              if (toHubIndex < toRoute.stopIndex) {
-                singleTransferRoutes.push({
-                  direct: false,
-                  routes: [
-                    {
-                      busId: fromRouteFull.id,
-                      busName: fromRouteFull.name,
-                      from: fromRouteFull.stops[fromRoute.stopIndex],
-                      to: fromRouteFull.stops[fromHubIndex],
-                      stops: fromRouteFull.stops.slice(
-                        fromRoute.stopIndex,
-                        fromHubIndex + 1
-                      ),
-                      color: fromRouteFull.color
-                    },
-                    {
-                      busId: toRouteFull.id,
-                      busName: toRouteFull.name,
-                      from: toRouteFull.stops[toHubIndex],
-                      to: toRouteFull.stops[toRoute.stopIndex],
-                      stops: toRouteFull.stops.slice(
-                        toHubIndex,
-                        toRoute.stopIndex + 1
-                      ),
-                      color: toRouteFull.color
-                    }
-                  ]
-                });
-              }
-              else if (toHubIndex > toRoute.stopIndex) {
-                singleTransferRoutes.push({
-                  direct: false,
-                  routes: [
-                    {
-                      busId: fromRouteFull.id,
-                      busName: fromRouteFull.name,
-                      from: fromRouteFull.stops[fromRoute.stopIndex],
-                      to: fromRouteFull.stops[fromHubIndex],
-                      stops: fromRouteFull.stops.slice(
-                        fromRoute.stopIndex,
-                        fromHubIndex + 1
-                      ),
-                      color: fromRouteFull.color
-                    },
-                    {
-                      busId: toRouteFull.id,
-                      busName: toRouteFull.name,
-                      from: toRouteFull.stops[toHubIndex],
-                      to: toRouteFull.stops[toRoute.stopIndex],
-                      stops: toRouteFull.stops.slice(
-                        toRoute.stopIndex,
-                        toHubIndex + 1
-                      ).reverse(),
-                      color: toRouteFull.color
-                    }
-                  ]
-                });
-              }
-            }
-            else if (fromRoute.stopIndex > fromHubIndex) {
-              if (toHubIndex < toRoute.stopIndex) {
-                singleTransferRoutes.push({
-                  direct: false,
-                  routes: [
-                    {
-                      busId: fromRouteFull.id,
-                      busName: fromRouteFull.name,
-                      from: fromRouteFull.stops[fromRoute.stopIndex],
-                      to: fromRouteFull.stops[fromHubIndex],
-                      stops: fromRouteFull.stops.slice(
-                        fromHubIndex,
-                        fromRoute.stopIndex + 1
-                      ).reverse(),
-                      color: fromRouteFull.color
-                    },
-                    {
-                      busId: toRouteFull.id,
-                      busName: toRouteFull.name,
-                      from: toRouteFull.stops[toHubIndex],
-                      to: toRouteFull.stops[toRoute.stopIndex],
-                      stops: toRouteFull.stops.slice(
-                        toHubIndex,
-                        toRoute.stopIndex + 1
-                      ),
-                      color: toRouteFull.color
-                    }
-                  ]
-                });
-              }
-              else if (toHubIndex > toRoute.stopIndex) {
-                singleTransferRoutes.push({
-                  direct: false,
-                  routes: [
-                    {
-                      busId: fromRouteFull.id,
-                      busName: fromRouteFull.name,
-                      from: fromRouteFull.stops[fromRoute.stopIndex],
-                      to: fromRouteFull.stops[fromHubIndex],
-                      stops: fromRouteFull.stops.slice(
-                        fromHubIndex,
-                        fromRoute.stopIndex + 1
-                      ).reverse(),
-                      color: fromRouteFull.color
-                    },
-                    {
-                      busId: toRouteFull.id,
-                      busName: toRouteFull.name,
-                      from: toRouteFull.stops[toHubIndex],
-                      to: toRouteFull.stops[toRoute.stopIndex],
-                      stops: toRouteFull.stops.slice(
-                        toRoute.stopIndex,
-                        toHubIndex + 1
-                      ).reverse(),
-                      color: toRouteFull.color
-                    }
-                  ]
-                });
-              }
-            }
-          }
-        }
         
         const transferPoints: {
           transferStop: string, 
@@ -844,23 +696,7 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return stopsA - stopsB;
     });
     
-    const uniqueRoutes: RouteResult[] = [];
-    const routeStrings = new Set();
-    
-    allRoutes.forEach(route => {
-      const routeString = JSON.stringify(route.routes.map(r => ({
-        busId: r.busId,
-        from: r.from,
-        to: r.to
-      })));
-      
-      if (!routeStrings.has(routeString)) {
-        routeStrings.add(routeString);
-        uniqueRoutes.push(route);
-      }
-    });
-    
-    return uniqueRoutes.slice(0, Math.max(5, Math.min(uniqueRoutes.length, 8)));
+    return allRoutes;
   };
 
   const addFavoriteRoute = (from: string, to: string) => {

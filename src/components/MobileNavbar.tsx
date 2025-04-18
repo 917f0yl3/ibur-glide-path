@@ -30,11 +30,6 @@ const MobileNavbar = () => {
     { 
       name: 'Find', 
       path: '/single-bus', 
-      icon: <Bus className="h-5 w-5" />
-    },
-    { 
-      name: 'Map', 
-      path: '/geo-view', 
       icon: <Map className="h-5 w-5" />
     },
     { 
