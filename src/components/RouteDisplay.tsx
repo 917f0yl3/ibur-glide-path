@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag, PersonStanding } from 'lucide-react';
 import { RouteResult } from '../context/BusContext';
-import { getWalkingTransfer, nearbyTransfers, calculateWalkingTime } from '../utils/walkingUtils';
+import { 
+  getWalkingTransfer, 
+  findAllNearbyTransfers, 
+  suggestWalkableRouteOption, 
+  majorTransferHubs
+} from '../utils/walkingUtils';
 
 interface RouteDisplayProps {
   results: RouteResult[] | { noRoute: boolean }[];
@@ -21,32 +26,29 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
     }));
   };
   
-  // Find nearby transfer hubs
-  const findNearbyTransferHubs = (fromStop: string) => {
-    const nearbyHubs: Array<{to: string, distanceMeters: number, walkingTime: number}> = [];
+  // Get available bus routes (used for finding alternative connections)
+  const getAvailableBusRoutes = () => {
+    // This would typically come from context or props
+    // For now, we'll extract it from our results if they're valid route results
+    if (results.length === 0 || 'noRoute' in results[0]) return [];
     
-    // Check all entries in nearbyTransfers
-    nearbyTransfers.forEach((transfer, stop) => {
-      if (stop === fromStop) {
-        // Add to nearby hubs with walking time
-        nearbyHubs.push({
-          to: transfer.to,
-          distanceMeters: transfer.distanceMeters,
-          walkingTime: calculateWalkingTime(transfer.distanceMeters)
-        });
-      }
-    });
-    
-    return nearbyHubs;
+    const typedResults = results as RouteResult[];
+    return typedResults.flatMap(result => result.routes);
   };
   
   // Handle no routes case
   if (results.length === 1 && 'noRoute' in results[0]) {
-    // Check if there are nearby transfer hubs
-    const nearbyHubs = findNearbyTransferHubs(from);
+    // Get available bus routes for suggestions
+    const availableRoutes = getAvailableBusRoutes();
     
-    // If no nearby hubs, show regular no route message
-    if (nearbyHubs.length === 0) {
+    // Check for walking transfer suggestions
+    const nearbyHubs = findAllNearbyTransfers(from);
+    
+    // Check if there's a walkable route via a major hub
+    const walkableRouteOption = suggestWalkableRouteOption(from, to, availableRoutes);
+    
+    // If no nearby hubs or walkable options, show regular no route message
+    if (nearbyHubs.length === 0 && !walkableRouteOption) {
       return (
         <div className="search-container bg-opacity-60 animate-fade-in">
           <div className="text-center">
@@ -61,7 +63,7 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
       );
     }
     
-    // Display nearby transfer hub suggestions
+    // Display combined walking + bus route suggestion
     return (
       <div className="search-container bg-gradient-to-r from-blue-50 to-cyan-50 animate-fade-in rounded-2xl shadow-lg border border-blue-100 p-6">
         <div className="mb-6">
@@ -73,38 +75,103 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
             </p>
             
             <div className="bg-white rounded-xl p-5 shadow-md max-w-md mx-auto">
-              <h4 className="font-medium text-lg mb-4 text-bus-primary">Try These Alternatives:</h4>
+              <h4 className="font-medium text-lg mb-4 text-bus-primary">Try This Alternative Route:</h4>
               
-              {nearbyHubs.map((hub, index) => (
-                <div key={index} className="mb-6 last:mb-0 bg-blue-50 rounded-lg p-4">
+              {/* Prioritize walkable route option if available */}
+              {walkableRouteOption ? (
+                <div className="mb-6 bg-blue-50 rounded-lg p-4">
                   <div className="flex items-center mb-3">
                     <div className="p-2 bg-blue-100 rounded-full mr-3">
                       <PersonStanding className="h-5 w-5 text-blue-600" />
                     </div>
                     <div>
                       <p className="font-medium text-blue-800">
-                        Walk {hub.walkingTime} {hub.walkingTime === 1 ? 'minute' : 'minutes'} ({hub.distanceMeters}m) 
+                        Walk {walkableRouteOption.walkToHub.walkingTime} {walkableRouteOption.walkToHub.walkingTime === 1 ? 'minute' : 'minutes'} ({walkableRouteOption.walkToHub.distanceMeters}m) 
                       </p>
                       <p className="text-sm text-blue-600">
-                        From {from} to {hub.to}
+                        From {from} to {walkableRouteOption.walkToHub.hub}
                       </p>
                     </div>
                   </div>
                   
                   <div className="pl-10 border-l-2 border-dashed border-blue-300">
-                    <p className="text-gray-700 mb-1">From there, you can find buses to other destinations.</p>
+                    <p className="text-gray-700 mb-3">From there, take one of these buses:</p>
+                    
+                    <div className="space-y-3">
+                      {walkableRouteOption.routes.slice(0, 3).map((route, idx) => (
+                        <div 
+                          key={idx} 
+                          className="bg-white p-3 rounded-lg border border-blue-100 flex items-center"
+                          style={{ borderLeft: route.color ? `4px solid ${route.color}` : '4px solid #0EA5E9' }}
+                        >
+                          <div 
+                            className="p-2 rounded-lg mr-3 flex-shrink-0"
+                            style={{ backgroundColor: route.color ? `${route.color}20` : '#0EA5E930' }}
+                          >
+                            <Bus className="h-5 w-5" style={{ color: route.color || '#0EA5E9' }} />
+                          </div>
+                          <div>
+                            <p className="font-medium" style={{ color: route.color || '#0EA5E9' }}>{route.name || route.busName}</p>
+                            <p className="text-xs text-gray-500">Arrives at {to}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    
                     <button 
-                      className="text-sm font-medium text-bus-primary hover:underline transition-all"
+                      className="mt-4 text-sm font-medium text-bus-primary hover:underline transition-all"
                       onClick={() => {
-                        // This would redirect to search with the new from location
-                        window.location.href = `/route-search?from=${encodeURIComponent(hub.to)}&to=${encodeURIComponent(to)}`;
+                        window.location.href = `/route-search?from=${encodeURIComponent(walkableRouteOption.walkToHub.hub)}&to=${encodeURIComponent(to)}`;
                       }}
                     >
-                      Search routes from {hub.to} to {to} →
+                      See full route details from {walkableRouteOption.walkToHub.hub} to {to} →
                     </button>
                   </div>
                 </div>
-              ))}
+              ) : (
+                // Fall back to simple nearby hubs if no walkable route option
+                nearbyHubs.map((hub, index) => (
+                  <div key={index} className="mb-6 last:mb-0 bg-blue-50 rounded-lg p-4">
+                    <div className="flex items-center mb-3">
+                      <div className="p-2 bg-blue-100 rounded-full mr-3">
+                        <PersonStanding className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-blue-800">
+                          Walk {hub.walkingTime} {hub.walkingTime === 1 ? 'minute' : 'minutes'} ({hub.distanceMeters}m) 
+                        </p>
+                        <p className="text-sm text-blue-600">
+                          From {from} to {hub.to}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="pl-10 border-l-2 border-dashed border-blue-300">
+                      <p className="text-gray-700 mb-1">From there, you can find buses to other destinations.</p>
+                      <button 
+                        className="text-sm font-medium text-bus-primary hover:underline transition-all"
+                        onClick={() => {
+                          window.location.href = `/route-search?from=${encodeURIComponent(hub.to)}&to=${encodeURIComponent(to)}`;
+                        }}
+                      >
+                        Search routes from {hub.to} to {to} →
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+              
+              {/* Special callout for major hubs if relevant */}
+              {(walkableRouteOption?.walkToHub?.hub && majorTransferHubs.includes(walkableRouteOption.walkToHub.hub)) && (
+                <div className="mt-6 p-3 bg-amber-50 border border-amber-100 rounded-lg text-amber-800 text-sm">
+                  <div className="flex items-start">
+                    <AlertCircle className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                    <p>
+                      <span className="font-medium">{walkableRouteOption.walkToHub.hub}</span> is a major transfer hub with connections to multiple routes across the city.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

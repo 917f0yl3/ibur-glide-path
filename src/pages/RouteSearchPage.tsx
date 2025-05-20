@@ -50,7 +50,7 @@ const RouteSearchPage = () => {
           <div className="mb-4 flex justify-center items-center">
             <div className="bg-white bg-opacity-70 px-4 py-2 rounded-full flex items-center space-x-2 shadow-sm">
               <PersonStanding className="h-4 w-4 text-blue-600" />
-              <span className="text-sm text-blue-600 font-medium">Now with walking transfer guidance</span>
+              <span className="text-sm text-blue-600 font-medium">Advanced walking transfer guidance</span>
             </div>
           </div>
           <RouteSearch initialFrom={fromParam || ''} initialTo={toParam || ''} />
