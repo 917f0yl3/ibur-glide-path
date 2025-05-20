@@ -1,6 +1,5 @@
-
 import React, { useState } from 'react';
-import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag, Walk } from 'lucide-react';
+import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag, PersonStanding } from 'lucide-react';
 import { RouteResult } from '../context/BusContext';
 import { getWalkingTransfer } from '../utils/walkingUtils';
 
@@ -283,7 +282,7 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
                 <div className="flex pl-14 py-3 animate-fade-in">
                   <div className="flex-grow flex items-center rounded-lg bg-blue-50 p-3 border border-blue-100">
                     <div className="p-2 bg-blue-100 rounded-full mr-3">
-                      <Walk className="h-4 w-4 text-blue-600" />
+                      <PersonStanding className="h-4 w-4 text-blue-600" />
                     </div>
                     <div>
                       <p className="text-sm font-medium text-blue-800">
