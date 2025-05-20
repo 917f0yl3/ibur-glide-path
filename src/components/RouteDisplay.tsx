@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag, PersonStanding } from 'lucide-react';
 import { RouteResult } from '../context/BusContext';
-import { getWalkingTransfer } from '../utils/walkingUtils';
+import { getWalkingTransfer, nearbyTransfers, calculateWalkingTime } from '../utils/walkingUtils';
 
 interface RouteDisplayProps {
   results: RouteResult[] | { noRoute: boolean }[];
@@ -21,17 +21,92 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
     }));
   };
   
+  // Find nearby transfer hubs
+  const findNearbyTransferHubs = (fromStop: string) => {
+    const nearbyHubs: Array<{to: string, distanceMeters: number, walkingTime: number}> = [];
+    
+    // Check all entries in nearbyTransfers
+    nearbyTransfers.forEach((transfer, stop) => {
+      if (stop === fromStop) {
+        // Add to nearby hubs with walking time
+        nearbyHubs.push({
+          to: transfer.to,
+          distanceMeters: transfer.distanceMeters,
+          walkingTime: calculateWalkingTime(transfer.distanceMeters)
+        });
+      }
+    });
+    
+    return nearbyHubs;
+  };
+  
   // Handle no routes case
   if (results.length === 1 && 'noRoute' in results[0]) {
+    // Check if there are nearby transfer hubs
+    const nearbyHubs = findNearbyTransferHubs(from);
+    
+    // If no nearby hubs, show regular no route message
+    if (nearbyHubs.length === 0) {
+      return (
+        <div className="search-container bg-opacity-60 animate-fade-in">
+          <div className="text-center">
+            <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-4" />
+            <h3 className="text-xl font-medium text-gray-900 mb-2">No Routes Found</h3>
+            <p className="text-gray-600">
+              We couldn't find any routes from "{from}" to "{to}". 
+              Please try different stops or contact customer service.
+            </p>
+          </div>
+        </div>
+      );
+    }
+    
+    // Display nearby transfer hub suggestions
     return (
-      <div className="search-container bg-opacity-60 animate-fade-in">
-        <div className="text-center">
-          <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-4" />
-          <h3 className="text-xl font-medium text-gray-900 mb-2">No Routes Found</h3>
-          <p className="text-gray-600">
-            We couldn't find any routes from "{from}" to "{to}". 
-            Please try different stops or contact customer service.
-          </p>
+      <div className="search-container bg-gradient-to-r from-blue-50 to-cyan-50 animate-fade-in rounded-2xl shadow-lg border border-blue-100 p-6">
+        <div className="mb-6">
+          <div className="text-center">
+            <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-4" />
+            <h3 className="text-xl font-medium text-gray-900 mb-2">No Direct Routes Found</h3>
+            <p className="text-gray-600 mb-6">
+              We couldn't find any direct routes from "{from}" to "{to}".
+            </p>
+            
+            <div className="bg-white rounded-xl p-5 shadow-md max-w-md mx-auto">
+              <h4 className="font-medium text-lg mb-4 text-bus-primary">Try These Alternatives:</h4>
+              
+              {nearbyHubs.map((hub, index) => (
+                <div key={index} className="mb-6 last:mb-0 bg-blue-50 rounded-lg p-4">
+                  <div className="flex items-center mb-3">
+                    <div className="p-2 bg-blue-100 rounded-full mr-3">
+                      <PersonStanding className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-blue-800">
+                        Walk {hub.walkingTime} {hub.walkingTime === 1 ? 'minute' : 'minutes'} ({hub.distanceMeters}m) 
+                      </p>
+                      <p className="text-sm text-blue-600">
+                        From {from} to {hub.to}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div className="pl-10 border-l-2 border-dashed border-blue-300">
+                    <p className="text-gray-700 mb-1">From there, you can find buses to other destinations.</p>
+                    <button 
+                      className="text-sm font-medium text-bus-primary hover:underline transition-all"
+                      onClick={() => {
+                        // This would redirect to search with the new from location
+                        window.location.href = `/route-search?from=${encodeURIComponent(hub.to)}&to=${encodeURIComponent(to)}`;
+                      }}
+                    >
+                      Search routes from {hub.to} to {to} →
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );
