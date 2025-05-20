@@ -3,15 +3,19 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 // Define types for our data
 export type BusStop = string;
 
+export type RouteCategory = 'Red Line' | 'Green Line' | 'Orange Line' | 'FR Line' | 'Shuttle Services' | 'Others';
+
 export type BusRoute = {
   id: string;
   name: string;
   stops: BusStop[];
   isActive?: boolean;
-  status?: 'active' | 'trial' | 'unavailable' | 'suspended';
+  status?: 'active' | 'trial' | 'unavailable' | 'suspended' | 'terminated' | 'upcoming';
   color?: string;
   fare?: string;
   type?: string;
+  category?: RouteCategory;
+  order?: number;
 };
 
 export type RouteResult = {
@@ -49,6 +53,7 @@ type BusContextType = {
   setLoading: (loading: boolean) => void;
   findDirectRoute: (from: string, to: string) => RouteResult | null;
   findConnectingRoutes: (from: string, to: string) => RouteResult[];
+  findAllRoutes: (from: string, to: string) => RouteResult[];
   addBusRoute: (route: Omit<BusRoute, 'id'>) => void;
   updateBusRoute: (id: string, route: Partial<BusRoute>) => void;
   deleteBusRoute: (id: string) => void;
@@ -59,46 +64,73 @@ type BusContextType = {
   removeFavoriteRoute: (id: string) => void;
   recentSearches: {from: string, to: string}[];
   addRecentSearch: (from: string, to: string) => void;
-  findAllRoutes: (from: string, to: string) => RouteResult[];
+  reorderRoutes: (routeIds: string[]) => void;
 };
 
 const BusContext = createContext<BusContextType | undefined>(undefined);
 
-// Initial bus route data from your requirements
+// Initial bus route data with updated routes
 const initialBusRoutes: BusRoute[] = [
   {
     id: 'FR-01',
     name: 'FR-01',
     stops: [
-      'Sohan', 'Faizabad Metro Station', 'IJP Metro Station', 'Potohar Metro Bus Station',
-      'MCI Model School', 'CDA Complaint Center', 'OGTI Stop', 'Sui Gas Stop', 'PTCL I-10',
-      'IESCO', 'Kurang Road Stop', 'I-10/I-11', 'Islamabad Medical Complex', 'National Police Academy',
-      'Police Foundation', 'Nust Metro Station', 'NUST'
+      'Khanna Pull', 'Kuri Road', 'Iqbal Town', 'Dhoke Kala Khan', 'Sohan',
+      'Faizabad Metro Station', 'IJP Metro Station', 'Potohar Metro Station',
+      'MCI Model School', 'CDA Complaint Center', 'OGTI Stop', 'Sui Gas Stop',
+      'PTCL I-10', 'IESCO I-10 Markaz', 'Korang Road', 'Mandi Morh', 'Laila Road', 
+      'Metro Cash and Carry', 'Islamabad Medical Complex', 'Islamabad International University', 
+      'FAST University', 'Police Lines', 'Faqir lpi Road North', 'NUST Metro Station'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 1
+  },
+  {
+    id: 'FR-02',
+    name: 'FR-02',
+    stops: [],
+    isActive: false,
+    status: 'suspended',
+    type: 'FR',
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 2
   },
   {
     id: 'FR-03A',
     name: 'FR-03A',
     stops: [
-      'PIMS Hospital', 'PIMS Metro Station', 'Katchery', 'F-8 Markaz', 'F-9 Park',
-      'Shaheen Chowk', 'Bahria University', 'Naval Complex', 'Faisal Masjid',
-      'Parveen Shakir Road', 'Kohsar Road', 'F-7 Markaz', 'Flower Market'
+      'PIMS Hospital', 'PIMS Metro Station', 'F-8 Katchery', 'F-8 Markaz', 'Ravi Gate F-9',
+      'Shaheen Chowk', 'Bahria University', 'Naval Complex', 'Faisal Masjid'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 3
+  },
+  {
+    id: 'FR-3B',
+    name: 'FR-3B',
+    stops: [],
+    isActive: false,
+    status: 'upcoming',
+    type: 'FR',
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 4
   },
   {
     id: 'FR-04',
     name: 'FR-04',
     stops: [
       'PIMS Hospital', 'Children Hospital', 'Rescue 15', 'Bank Colony', 'Salai Centre',
-      'Sitara Market', 'Pully Stop', 'Iqbal Hall', 'G-6/1,2', 'Melody Market',
+      'Sitara Market', 'Pully Stop', 'Iqbal Hall', 'G-6/12', 'Melody Market',
       'Abpara Market', 'Youth Hostel', 'Metropolitan Corporation', 'ICB College',
       'NADRA Chowk', 'Lodges Park', 'Sukh Chayn Park', 'Ministry of Foreign Affairs',
       'Radio Pakistan', 'National Library', 'Secretariate Police Station',
@@ -107,137 +139,256 @@ const initialBusRoutes: BusRoute[] = [
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 5
   },
   {
-    id: 'FR-05',
-    name: 'FR-05',
+    id: 'FR-04A',
+    name: 'FR-04A',
     stops: [
-      'Police Foundation', 'G-10 Metro Station', 'Sunday Bazar', 'G10/G11',
-      'Sumbal Road', 'Khayaban-e-Iqbal', 'NPF Housing Society', 'Multy Stop',
-      'Islamabad International Hospital', 'D-12 Service Road', 'IESCO D-12',
-      'D-12 Markaz', 'D-12'
+      'Bari Imam', 'Muhallah Noori Bagh', 'Community Health Centre', 'D-Type Quaid-e-Azam Colony',
+      'C-Type Quaid-e-Azam Colony', 'Bab-ul-Quaid', 'Quaid-e-Azam University'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 6
+  },
+  {
+    id: 'FR-05',
+    name: 'FR-05',
+    stops: [],
+    isActive: false,
+    status: 'terminated',
+    type: 'FR',
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 7
+  },
+  {
+    id: 'FR-06',
+    name: 'FR-06',
+    stops: [
+      'PIMS Hospital', 'Tipu Market', 'Ibn-e-Sina Metro Station', 'Chaman Metro Station', 'G-9/4 Park',
+      'G-9 Markaz', 'IESCO Grid Station G-9', 'Ibn-e-Sina Road G-9', 'F-9 Park Ravi Gate',
+      'Shaheen Chowk', 'F-9 Khyber Gate', 'PAF Hospital', 'Pakistan Gate DCI',
+      'Maroof International Hospital', 'F-10 Markaz', 'IMCB F-10/4', 'F-10/F-11 Greenbelt',
+      'Barki Road F-11', 'F-11 Markaz', 'OPF Colony', 'Golra Shareef F-11', 'Golra Shareef E-11'
+    ],
+    isActive: true,
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 8
   },
   {
     id: 'FR-07',
     name: 'FR-07',
     stops: [
       'PIMS Hospital', 'Children Hospital', 'NORI Hospital', 'Dental Hospital',
-      'G-8 Markaz', 'Development Park', 'Chaman Metro Station', 'Karachi Company',
-      'G-9 Markaz', 'Police Flats', 'College Morh', 'G-10 Markaz', 'PHA Flats',
-      'Tanki Stop', 'G-10/G-11', 'Institute of Modern Studies', 'G-11 Markaz',
-      'Mehrabad', 'Nust Metro Station', 'Bar Council', 'A.K Bari Road',
-      'Police Foundation Metro Station'
+      'G-8 Markaz', 'Development Park', 'Chaman Metro Station', 'G9/4 Park',
+      'Karachi Company', 'G-9 Markaz', 'Police Flats', 'College Morh',
+      'G-10 Markaz', 'PHA Flats', 'Tanki Stop', 'Green belt G-10/G-11',
+      'Institute of Modern Studies', 'G-11 Markaz', 'Mehrabad', 'NUST Metro Station'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 9
   },
   {
     id: 'FR-08A',
     name: 'FR-08A',
     stops: [
-      'PIMS', 'TNT', 'Zero Point', 'CDA', 'Aabpara', 'Foreign Affairs Office',
-      'Kashmir Chowk', 'Rawal Dam Chowk', 'Rawal Town', 'School Board Stop',
-      'Rawal Dam Colony', 'NARC Colony', 'NIH Allergy Center', 'Shahzad Town',
-      'Park View City', 'Green Avenue', 'Chatta Bakhtawar', 'Hostel City',
-      'COMSATS University', 'Tamma Stop', 'Capt. Naeem Tufail Shaheed Chowk'
+      'PIMS Hospital', 'Zero Point (Pak Monument)', 'CDA Stop', 'Aabpara', 'Foreign Office',
+      'Kashmir Chowk', 'Rawal Chowk', 'Rawal Town', 'School Board Stop', 'Rawal Dam Colony',
+      'NARC Colony', 'NIH Allergy Center', 'Shahzad Town', 'Park View (Kuri Road)',
+      'Green Avenue', 'Chatta Bakhtawar', 'Hostel City', 'COMSATS University',
+      'Tamma Stop', 'Tramri Chowk'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 10
+  },
+  {
+    id: 'FR-8B',
+    name: 'FR-8B',
+    stops: [],
+    isActive: false,
+    status: 'upcoming',
+    type: 'FR',
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 11
   },
   {
     id: 'FR-08C',
     name: 'FR-08C',
     stops: [
-      'PIMS Hospital', 'TNT', 'H-8', 'Kachnar Park I-8', 'Faizabad',
-      'ITP Driving License Centre', 'Margalla Town', 'Garden Avenue', 'Rawal Town',
-      'School Board Stop', 'Rawal Dam Colony', 'N.A.R.C Colony', 'N.I.H Allergy Center',
-      'Shahzad Town', 'Park View City', 'Green Avenue', 'Chatta Bakhtawar',
-      'Hostel City', 'COMSATS University', 'Tamma Stop', 'Capt. Naeem Tufail Shaheed Chowk'
+      'PIMS Hospital', 'T&T', 'H-8 / Shakarparia', 'I-8 / Parade Ground', 'Faizabad Interchange',
+      'ITP Driving License Centre', 'Margalla Town', 'Garden Avenue', 'Rawal Chowk',
+      'Rawal Town', 'School Board Stop', 'Rawal Dam Colony', 'NARC Colony',
+      'NIH Allergy Center', 'Shahzad Town', 'Park View (Kuri Road)', 'Green Avenue',
+      'Chatta Bakhtawar', 'Hostel City', 'COMSATS University', 'Tamma Stop', 'Tramri Chowk'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 12
   },
   {
     id: 'FR-09',
     name: 'FR-09',
     stops: [
-      'Sohan', 'Faizabad Metro Station', 'IJP Metro Station', 'Pindora Chungi',
-      'Katarian Chungi', 'Katarian Pull', 'CDA Stop', 'Pully Stop', 'Mandi Morh',
-      'Fauji Colony', 'Carriage Factory', 'Westridge', 'CTTI', 'Social Security Hospital',
-      'British Homes', 'Pir Wadahi Morh', 'Kohinoor Mill Colony', 'Kohinoor Meel'
+      'Khanna Pul', 'Zia Masjid', 'Kuri Road', 'Iqbal Town', 'Dhoke Kala Khan', 'Sohan',
+      'Faizabad Metro Station', 'IJP Metro Station', 'Pindora Chungi', 'Katarian Chungi',
+      'Katarian Pull', 'CDA Stop', 'Pully Stop', 'Mandi Morh', 'Fauji Colony',
+      'Carriage Factory', 'CTTI', 'Westridge', 'Social Security Hospital', 'British Homes',
+      'Pir Wadahi Morh', 'Kohinoor Mill Colony', 'Kohinoor Mill', 'Golra Morh Chowk',
+      'Golra Morh Metro Station'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 13
   },
   {
     id: 'FR-10',
     name: 'FR-10',
     stops: [
-      'Golra Mor Metro Station', 'N-5 Metro Station', '26 No. Chungi', 'G-15/F-15',
-      'Tarnol', 'Safia Road', 'Sara-e-Kharboza', 'Dhok Paracha', 'D-17', 'Sangjani',
-      'B-17 Gate No. 1', 'B-17 Gate No. 2', 'Margalla', 'Taxila Bypass',
-      'Wahdat Colony', 'Timber Market', 'Taxila'
+      'Golra Morh Metro Station', 'G-13 Metro Station', 'NUST Metro Station', 'A.K Brohi Road',
+      'G-11 Markaz', 'Federal Govt College F-11', 'F-11 Markaz', 'OPF Colony',
+      'Golra Shareef F-11', 'NPF Society Gate', 'Multy Gate', 'Islamabad International Hospital (E-11/2)',
+      'D-12 Service Road', 'IESCO D-12', 'D-12 Markaz', 'Sangjani', 'B-17 Gate No.1',
+      'B-17 Gate No.2', 'Taxilla Bypass', 'Wahdat Colony', 'Timber Market', 'Taxilla Highway Stop'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 14
   },
   {
     id: 'FR-11',
     name: 'FR-11',
     stops: [
-      'N5 metro station', 'Motorway Chowk', 'Nust EME College', 'Golra mor Chowk',
-      'IMCG st 40 I-14', 'Ripah international University', 'St 32 14/4',
-      'Mian Chowk I-14', 'Fast Academy Shaheed Chowk'
+      'Golra Morh Metro Station', 'Golra Morh Chowk', 'IMCG I-14', 'Riphah Int University',
+      'Main Road - St.32 Chowk', 'Main Chowk', 'Shaheed Chowk I-14', 'Hail & Ride I-15',
+      'Rana Chowk', 'PHA Flats', 'Noon (S.R.W) I-16'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 15
+  },
+  {
+    id: 'FR-12',
+    name: 'FR-12',
+    stops: [
+      'Taxilla Highway Stop', 'University of Wah', 'Wah Barrier 2', 'Gulshan-e-Anwar',
+      'Jinnah Colony', 'New City Phase 1', 'Losar Sharfo', 'New City Phase 2',
+      'Bahtar Morh', 'Wah Model Town Phase 1', 'Wah Model Town Phase 2', 'Swedish College',
+      'Malakand Stop', 'Basti', 'Sabri Gali', 'Wah Barrier 3', 'Ahmad Nagar',
+      'Shah Wali Colony Road', 'Cement Factory Road', 'Dhok Dhollian', 'WAPDA Colony',
+      'Hassan Abdal', 'Tipu Sultan Chowk'
+    ],
+    isActive: true,
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 16
+  },
+  {
+    id: 'FR-13',
+    name: 'FR-13',
+    stops: [
+      'Golra Morh Metro Station', 'N-5 Metro Station', 'Mumtaz City', 'Airport Enclave',
+      'Madni Chowk', 'Dhuma', 'PECHS', 'Mohri Patak', 'Dhoke Miskeen', 'Mangial',
+      'Graceland Housing Society', 'Doiyan', 'Qutbal', 'Bangu Chowk', 'Afridi Bagh',
+      'Hattar', 'Hattar Choki', 'Garhi Hansu Khan', 'The Avenue 03', 'Akram City',
+      'Civil City Road', 'Fateh Jhang'
+    ],
+    isActive: true,
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 17
   },
   {
     id: 'FR-14',
     name: 'FR-14',
     stops: [
-      'Barakaho', 'Shahdra', 'Malpur', 'Lake-view Park', 'Dhokri Stop',
-      'Kashmir Chowk', 'Rawal Dam Chowk', 'Garden Avenue', 'Margla Town',
-      'ITP Driving License Center', 'Sohan', 'Faiz Abad Metro Station',
-      'IJP Metro Station', 'Pandora Chongi', 'Katarian Chongi', 'Katarian Pull',
-      'CDA Stop', 'Pull Stop', 'Mandi Morr'
+      'Jillani Stop (Bharakau)', 'Shahdara', 'Malpur', 'Lake View Park', 'Kashmir Chowk',
+      'Rawal Chowk', 'Garden Avenue', 'Margalla Town', 'ITP Driving License Center',
+      'Sohan', 'Faizabad Metro Station', 'IJP Metro Station', 'Pindora Chungi',
+      'Katarian Chungi', 'Katarian Pull', 'CDA Stop', 'Pull Stop', 'Mandi Morh'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 18
   },
   {
     id: 'FR-14A',
     name: 'FR-14A',
     stops: [
-      'Barakaho Jilani Terminal', 'Col. Amanullah Road', 'Athal Chowk',
-      'Barakaho Bazar', 'Jaggi Stop', 'Bhera Pull', 'Imtiaz Mart', 'Nayi Abadi',
-      'Shahpur Link Road', 'Traders Colony', 'Akbar Niazi Hospital', 'Pullgrah',
-      'Dhok Badam', 'Punjab College', 'Alwadi Colony', 'Satra Meel'
+      'Jillani Stop (Bharakau)', 'Col. Amanullah Road', 'Athal Chowk', 'Ghugi',
+      'Bhera Pull', 'Imtiaz Mart', 'Akbar Niazi Hospital', 'Punjab College',
+      'Alwadi Colony', 'Satra Meel'
     ],
     isActive: true,
     status: 'active',
     type: 'FR',
-    color: '#0ea5e9'
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 19
+  },
+  {
+    id: 'FR-15',
+    name: 'FR-15',
+    stops: [
+      'Khanna Pul', 'Fazia', 'Gangal', 'Karal Chowk', 'Gullberg', 'Tuth Stop',
+      'PWD Housing Society', 'Sohan Garden E Block', 'Sohan Garden G Block',
+      'Sohan Garden H Block', 'River Garden', 'Kaak Pul', 'DHA Gate 8',
+      'DHA Gate 7', 'Suparco', 'T-Chowk'
+    ],
+    isActive: true,
+    status: 'active',
+    type: 'FR',
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 20
+  },
+  {
+    id: 'FR-16',
+    name: 'FR-16',
+    stops: [],
+    isActive: false,
+    status: 'upcoming',
+    type: 'FR',
+    color: '#0ea5e9',
+    category: 'FR Line',
+    order: 21
   },
   {
     id: 'RED-LINE',
@@ -272,7 +423,9 @@ const initialBusRoutes: BusRoute[] = [
       'Pakistan Secretariat Metro Station'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    category: 'Red Line',
+    order: 1
   },
   {
     id: 'ORANGE-LINE',
@@ -291,7 +444,9 @@ const initialBusRoutes: BusRoute[] = [
       'N-5 Metro Station'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    category: 'Orange Line',
+    order: 1
   },
   {
     id: 'AIRPORT-SHUTTLE',
@@ -308,7 +463,9 @@ const initialBusRoutes: BusRoute[] = [
       'Islamabad International Airport'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    category: 'Shuttle Services',
+    order: 1
   },
   {
     id: 'GREEN-LINE',
@@ -330,7 +487,9 @@ const initialBusRoutes: BusRoute[] = [
       'Jillani, Bharakau'
     ],
     isActive: true,
-    status: 'active'
+    status: 'active',
+    category: 'Green Line',
+    order: 1
   }
 ];
 
@@ -389,6 +548,27 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('recentSearches', JSON.stringify(recentSearches));
   }, [recentSearches]);
 
+  // Add a route reordering function
+  const reorderRoutes = (routeIds: string[]) => {
+    const reorderedRoutes = [...busRoutes];
+    
+    // Update order based on new positions
+    routeIds.forEach((id, index) => {
+      const routeIndex = reorderedRoutes.findIndex(r => r.id === id);
+      if (routeIndex !== -1) {
+        reorderedRoutes[routeIndex] = {
+          ...reorderedRoutes[routeIndex],
+          order: index + 1
+        };
+      }
+    });
+    
+    // Sort by the new order values
+    reorderedRoutes.sort((a, b) => (a.order || 999) - (b.order || 999));
+    
+    setBusRoutes(reorderedRoutes);
+  };
+
   const findDirectRoute = (from: string, to: string): RouteResult | null => {
     from = from.trim().toLowerCase();
     to = to.trim().toLowerCase();
@@ -435,6 +615,7 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const findConnectingRoutes = (from: string, to: string): RouteResult[] => {
+    // ... keep existing code (findConnectingRoutes logic)
     from = from.trim().toLowerCase();
     to = to.trim().toLowerCase();
     
@@ -724,10 +905,16 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addBusRoute = (route: Omit<BusRoute, 'id'>) => {
+    // Find the highest order for the category
+    const highestOrder = Math.max(...busRoutes
+      .filter(r => r.category === route.category)
+      .map(r => r.order || 0), 0);
+
     const newRoute: BusRoute = {
       ...route,
       id: route.name,
-      isActive: true
+      isActive: true,
+      order: highestOrder + 1
     };
     setBusRoutes([...busRoutes, newRoute]);
   };
@@ -775,7 +962,8 @@ export const BusProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       removeFavoriteRoute,
       recentSearches,
       addRecentSearch,
-      findAllRoutes
+      findAllRoutes,
+      reorderRoutes
     }}>
       {children}
     </BusContext.Provider>

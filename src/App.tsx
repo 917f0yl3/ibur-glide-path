@@ -14,7 +14,14 @@ import SingleBusRoutePage from "./pages/SingleBusRoutePage";
 import RouteSearchPage from "./pages/RouteSearchPage";
 import FeedbackPage from "./pages/FeedbackPage";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>

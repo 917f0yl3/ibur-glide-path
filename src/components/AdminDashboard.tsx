@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { 
   BusFront, PlusCircle, Info, Save, Trash2, AlertCircle, Edit,
-  Check, X, ArrowLeft, LogOut, Activity, Users
+  Check, X, ArrowLeft, LogOut, Activity, Users, ArrowUp, ArrowDown, Move
 } from 'lucide-react';
 import { useBus } from '../context/BusContext';
 import VisitorStats from './VisitorStats';
 import { useToast } from './ui/use-toast';
+import type { BusRoute, RouteCategory } from '../context/BusContext';
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
 interface AdminDashboardProps {
   onLogout: () => void;
@@ -22,17 +24,20 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     updateBusRoute, 
     deleteBusRoute,
     addNewsUpdate,
-    deleteNewsUpdate
+    deleteNewsUpdate,
+    reorderRoutes
   } = useBus();
   
   const [activeTab, setActiveTab] = useState<TabType>('routes');
+  const [currentCategory, setCurrentCategory] = useState<RouteCategory | 'all'>('all');
   
   // Route management state
   const [isAddingRoute, setIsAddingRoute] = useState(false);
   const [editingRouteId, setEditingRouteId] = useState<string | null>(null);
   const [newRouteName, setNewRouteName] = useState('');
   const [newRouteStops, setNewRouteStops] = useState('');
-  const [newRouteStatus, setNewRouteStatus] = useState<'active' | 'trial' | 'unavailable' | 'suspended'>('active');
+  const [newRouteStatus, setNewRouteStatus] = useState<'active' | 'trial' | 'unavailable' | 'suspended' | 'terminated' | 'upcoming'>('active');
+  const [newRouteCategory, setNewRouteCategory] = useState<RouteCategory>('FR Line');
   
   // News management state
   const [isAddingNews, setIsAddingNews] = useState(false);
@@ -41,6 +46,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   
   // Keep track of dashboard data changes
   const [dataVersion, setDataVersion] = useState(0);
+
+  // Route ordering state
+  const [isReorderingRoutes, setIsReorderingRoutes] = useState(false);
+  
+  // Filter routes by category
+  const filteredRoutes = currentCategory === 'all' 
+    ? busRoutes
+    : busRoutes.filter(route => route.category === currentCategory);
+
+  // Get sorted routes
+  const sortedRoutes = [...filteredRoutes].sort((a, b) => (a.order || 999) - (b.order || 999));
   
   // Poll for data updates
   useEffect(() => {
@@ -69,7 +85,18 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         name: newRouteName,
         stops: stops,
         isActive: true,
-        status: newRouteStatus
+        status: newRouteStatus,
+        category: newRouteCategory,
+        type: newRouteCategory === 'FR Line' ? 'FR' : 
+              newRouteCategory === 'Red Line' ? 'BRT' :
+              newRouteCategory === 'Green Line' ? 'BRT' :
+              newRouteCategory === 'Orange Line' ? 'BRT' :
+              newRouteCategory === 'Shuttle Services' ? 'Shuttle' : 'Others',
+        color: newRouteCategory === 'FR Line' ? '#0ea5e9' : 
+               newRouteCategory === 'Red Line' ? '#ea384c' :
+               newRouteCategory === 'Green Line' ? '#22c55e' :
+               newRouteCategory === 'Orange Line' ? '#F97316' :
+               newRouteCategory === 'Shuttle Services' ? '#F2E2D0' : '#6b7280'
       });
       
       toast({
@@ -107,7 +134,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       updateBusRoute(editingRouteId, {
         name: newRouteName,
         stops: stops,
-        status: newRouteStatus
+        status: newRouteStatus,
+        category: newRouteCategory
       });
       
       toast({
@@ -159,6 +187,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       setNewRouteName(route.name);
       setNewRouteStops(route.stops.join('\n'));
       setNewRouteStatus(route.status || 'active');
+      setNewRouteCategory(route.category || 'FR Line');
       setIsAddingRoute(true);
     }
   };
@@ -169,6 +198,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     setNewRouteName('');
     setNewRouteStops('');
     setNewRouteStatus('active');
+    setNewRouteCategory('FR Line');
   };
 
   const handleToggleRouteStatus = (routeId: string, currentStatus: boolean | undefined) => {
@@ -256,6 +286,24 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     }
   };
 
+  // Handle drag and drop reordering
+  const handleDragEnd = (result: any) => {
+    if (!result.destination) return;
+
+    const items = Array.from(sortedRoutes);
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reorderedItem);
+
+    const routeIds = items.map(item => item.id);
+    reorderRoutes(routeIds);
+    
+    toast({
+      title: "Routes Reordered",
+      description: "Route order has been updated successfully",
+      variant: "default"
+    });
+  };
+
   const formatDate = (date: Date) => {
     return new Date(date).toLocaleString('en-US', {
       month: 'short',
@@ -265,7 +313,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     });
   };
 
-  const getStatusBadgeClass = (status: string) => {
+  const getStatusBadgeClass = (status: string = 'active') => {
     switch (status) {
       case 'active':
         return 'bg-green-100 text-green-800 hover:bg-green-200';
@@ -275,6 +323,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         return 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200';
       case 'suspended':
         return 'bg-red-100 text-red-800 hover:bg-red-200';
+      case 'terminated':
+        return 'bg-gray-100 text-gray-800 hover:bg-gray-200';
+      case 'upcoming':
+        return 'bg-purple-100 text-purple-800 hover:bg-purple-200';
       default:
         return 'bg-gray-100 text-gray-800 hover:bg-gray-200';
     }
@@ -284,6 +336,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   useEffect(() => {
     setDataVersion(prev => prev + 1);
   }, [activeTab]);
+
+  // Available route categories
+  const routeCategories: RouteCategory[] = [
+    'Red Line', 
+    'Green Line', 
+    'Orange Line', 
+    'FR Line', 
+    'Shuttle Services', 
+    'Others'
+  ];
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4">
@@ -370,21 +432,43 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                     />
                   </div>
                   
-                  <div>
-                    <label htmlFor="routeStatus" className="block text-sm font-medium text-gray-700 mb-1">
-                      Route Status
-                    </label>
-                    <select
-                      id="routeStatus"
-                      value={newRouteStatus}
-                      onChange={(e) => setNewRouteStatus(e.target.value as 'active' | 'trial' | 'unavailable' | 'suspended')}
-                      className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
-                    >
-                      <option value="active">Active</option>
-                      <option value="trial">Trial</option>
-                      <option value="unavailable">Temporarily Unavailable</option>
-                      <option value="suspended">Suspended</option>
-                    </select>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="routeStatus" className="block text-sm font-medium text-gray-700 mb-1">
+                        Route Status
+                      </label>
+                      <select
+                        id="routeStatus"
+                        value={newRouteStatus}
+                        onChange={(e) => setNewRouteStatus(e.target.value as any)}
+                        className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
+                      >
+                        <option value="active">Active</option>
+                        <option value="trial">Trial</option>
+                        <option value="unavailable">Temporarily Unavailable</option>
+                        <option value="suspended">Suspended</option>
+                        <option value="terminated">Terminated</option>
+                        <option value="upcoming">Upcoming</option>
+                      </select>
+                    </div>
+                    
+                    <div>
+                      <label htmlFor="routeCategory" className="block text-sm font-medium text-gray-700 mb-1">
+                        Route Category
+                      </label>
+                      <select
+                        id="routeCategory"
+                        value={newRouteCategory}
+                        onChange={(e) => setNewRouteCategory(e.target.value as RouteCategory)}
+                        className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-bus-primary"
+                      >
+                        {routeCategories.map((category) => (
+                          <option key={category} value={category}>
+                            {category}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   
                   <div>
@@ -419,111 +503,221 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 </div>
               </div>
             ) : (
-              <div className="flex justify-end">
-                <button
-                  onClick={() => setIsAddingRoute(true)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-md bg-bus-primary text-white hover:bg-bus-accent"
-                >
-                  <PlusCircle className="h-4 w-4" />
-                  Add Route
-                </button>
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <div className="space-x-2">
+                  <button
+                    onClick={() => setIsAddingRoute(true)}
+                    className="flex items-center gap-2 px-4 py-2 rounded-md bg-bus-primary text-white hover:bg-bus-accent"
+                  >
+                    <PlusCircle className="h-4 w-4" />
+                    Add Route
+                  </button>
+                  
+                  <button
+                    onClick={() => setIsReorderingRoutes(!isReorderingRoutes)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-md ${
+                      isReorderingRoutes 
+                        ? 'bg-amber-500 text-white hover:bg-amber-600' 
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    <Move className="h-4 w-4" />
+                    {isReorderingRoutes ? 'Done Reordering' : 'Reorder Routes'}
+                  </button>
+                </div>
+                
+                <div>
+                  <select
+                    value={currentCategory}
+                    onChange={(e) => setCurrentCategory(e.target.value as RouteCategory | 'all')}
+                    className="px-3 py-2 rounded-md border border-gray-300 text-sm"
+                  >
+                    <option value="all">All Categories</option>
+                    {routeCategories.map((category) => (
+                      <option key={category} value={category}>{category}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
             )}
             
             <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Route
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Stops
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Status
-                      </th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {busRoutes.map((route) => (
-                      <tr key={route.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <BusFront className="h-5 w-5 text-bus-primary mr-2" />
-                            <div className="text-sm font-medium text-gray-900">
-                              {route.name}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="text-sm text-gray-500">
-                            {route.stops.length} stops
-                            <span className="text-xs text-gray-400 block mt-1 truncate max-w-xs">
-                              {route.stops[0]} → {route.stops[route.stops.length - 1]}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <button
-                            onClick={() => handleToggleRouteStatus(route.id, route.isActive)}
-                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
-                              route.isActive
-                                ? 'bg-green-100 text-green-800 hover:bg-green-200'
-                                : 'bg-red-100 text-red-800 hover:bg-red-200'
-                            }`}
-                          >
-                            {route.isActive ? (
-                              <>
-                                <Check className="h-3 w-3 mr-1" />
-                                Active
-                              </>
-                            ) : (
-                              <>
-                                <X className="h-3 w-3 mr-1" />
-                                Inactive
-                              </>
-                            )}
-                          </button>
-                          
-                          {route.status && (
-                            <span className={`ml-2 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${getStatusBadgeClass(route.status)}`}>
-                              {route.status === 'active' ? 'Active' : 
-                               route.status === 'trial' ? 'Trial' : 
-                               route.status === 'unavailable' ? 'Unavailable' : 'Suspended'}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                          <button
-                            onClick={() => handleEditRoute(route.id)}
-                            className="text-bus-primary hover:text-bus-accent mr-3"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteRoute(route.id)}
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    
-                    {busRoutes.length === 0 && (
+                {isReorderingRoutes ? (
+                  <DragDropContext onDragEnd={handleDragEnd}>
+                    <Droppable droppableId="routes">
+                      {(provided) => (
+                        <table className="min-w-full divide-y divide-gray-200" {...provided.droppableProps} ref={provided.innerRef}>
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Order
+                              </th>
+                              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Route
+                              </th>
+                              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Category
+                              </th>
+                              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Status
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {sortedRoutes.map((route, index) => (
+                              <Draggable key={route.id} draggableId={route.id} index={index}>
+                                {(provided) => (
+                                  <tr 
+                                    ref={provided.innerRef}
+                                    {...provided.draggableProps}
+                                    {...provided.dragHandleProps}
+                                    className="hover:bg-gray-50 cursor-move"
+                                  >
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                      <div className="flex items-center justify-center">
+                                        <span className="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full text-gray-700">
+                                          {(route.order || 0)}
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                      <div className="flex items-center">
+                                        <BusFront className="h-5 w-5 text-bus-primary mr-2" />
+                                        <div className="text-sm font-medium text-gray-900">
+                                          {route.name}
+                                        </div>
+                                      </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                      {route.category || 'Uncategorized'}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${getStatusBadgeClass(route.status)}`}>
+                                        {route.status === 'active' ? 'Active' : 
+                                         route.status === 'trial' ? 'Trial' : 
+                                         route.status === 'unavailable' ? 'Unavailable' : 
+                                         route.status === 'suspended' ? 'Suspended' :
+                                         route.status === 'terminated' ? 'Terminated' :
+                                         route.status === 'upcoming' ? 'Upcoming' : 'Unknown'}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                )}
+                              </Draggable>
+                            ))}
+                            {provided.placeholder}
+                          </tbody>
+                        </table>
+                      )}
+                    </Droppable>
+                  </DragDropContext>
+                ) : (
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
                       <tr>
-                        <td colSpan={4} className="px-6 py-8 text-center text-gray-500">
-                          No routes found. Add your first route!
-                        </td>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Route
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Category
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Stops
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Status
+                        </th>
+                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Actions
+                        </th>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {sortedRoutes.map((route) => (
+                        <tr key={route.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <BusFront className="h-5 w-5 text-bus-primary mr-2" />
+                              <div className="text-sm font-medium text-gray-900">
+                                {route.name}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {route.category || 'Uncategorized'}
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="text-sm text-gray-500">
+                              {route.stops.length} stops
+                              <span className="text-xs text-gray-400 block mt-1 truncate max-w-xs">
+                                {route.stops.length > 0 ? `${route.stops[0]} → ${route.stops[route.stops.length - 1]}` : 'No stops'}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <button
+                              onClick={() => handleToggleRouteStatus(route.id, route.isActive)}
+                              className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+                                route.isActive
+                                  ? 'bg-green-100 text-green-800 hover:bg-green-200'
+                                  : 'bg-red-100 text-red-800 hover:bg-red-200'
+                              }`}
+                            >
+                              {route.isActive ? (
+                                <>
+                                  <Check className="h-3 w-3 mr-1" />
+                                  Active
+                                </>
+                              ) : (
+                                <>
+                                  <X className="h-3 w-3 mr-1" />
+                                  Inactive
+                                </>
+                              )}
+                            </button>
+                            
+                            {route.status && (
+                              <span className={`ml-2 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${getStatusBadgeClass(route.status)}`}>
+                                {route.status === 'active' ? 'Active' : 
+                                 route.status === 'trial' ? 'Trial' : 
+                                 route.status === 'unavailable' ? 'Unavailable' : 
+                                 route.status === 'suspended' ? 'Suspended' :
+                                 route.status === 'terminated' ? 'Terminated' :
+                                 route.status === 'upcoming' ? 'Upcoming' : 'Unknown'}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <button
+                              onClick={() => handleEditRoute(route.id)}
+                              className="text-bus-primary hover:text-bus-accent mr-3"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteRoute(route.id)}
+                              className="text-red-500 hover:text-red-700"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      
+                      {sortedRoutes.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
+                            {currentCategory === 'all' 
+                              ? 'No routes found. Add your first route!' 
+                              : `No routes found in ${currentCategory} category.`
+                            }
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                )}
               </div>
             </div>
           </div>
