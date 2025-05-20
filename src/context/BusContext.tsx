@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 // Define types for our data
 export type BusStop = string;
 
-export type RouteCategory = 'Red Line' | 'Green Line' | 'Orange Line' | 'FR Line' | 'Shuttle Services' | 'Others';
+export type RouteCategory = 'Red Line' | 'Green Line' | 'Orange Line' | 'Blue Line' | 'FR Line' | 'Shuttle Services' | 'Others';
 
 export type BusRoute = {
   id: string;
@@ -446,6 +446,35 @@ const initialBusRoutes: BusRoute[] = [
     isActive: true,
     status: 'active',
     category: 'Orange Line',
+    order: 1
+  },
+  {
+    id: 'BLUE-LINE',
+    name: 'Blue Line',
+    type: 'BRT',
+    fare: 'Rs.50/-',
+    color: '#000053',
+    stops: [
+      'PIMS Hospital',
+      'PIMS Metro Station',
+      'Children\'s Hospital',
+      'G-8/ G-7',
+      'H-8/ Shakarparian',
+      'I-8 Parade Ground',
+      'Sohan',
+      'Dhoke Kala Khan',
+      'Iqbal Town',
+      'Kuri Road',
+      'Zia Masjid',
+      'Khanna Pul',
+      'Fazaia',
+      'Gangal',
+      'Koral Chowk',
+      'Gulberg'
+    ],
+    isActive: true,
+    status: 'active',
+    category: 'Blue Line',
     order: 1
   },
   {
