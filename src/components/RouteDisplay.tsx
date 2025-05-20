@@ -1,7 +1,8 @@
 
 import React, { useState } from 'react';
-import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag } from 'lucide-react';
+import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag, Walk } from 'lucide-react';
 import { RouteResult } from '../context/BusContext';
+import { getWalkingTransfer } from '../utils/walkingUtils';
 
 interface RouteDisplayProps {
   results: RouteResult[] | { noRoute: boolean }[];
@@ -138,135 +139,164 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
       <div className="space-y-6">
         {currentRoute.routes.map((route, routeIndex) => {
           const routeColor = route.color || "#0EA5E9";
+          // Check if this is not the last route segment
+          const hasNextRoute = routeIndex < currentRoute.routes.length - 1;
+          // If there's a next route, check if walking transfer is required
+          const nextRoute = hasNextRoute ? currentRoute.routes[routeIndex + 1] : null;
+          const walkingTransfer = nextRoute 
+            ? getWalkingTransfer(route.to, nextRoute.from)
+            : { required: false, distance: 0, time: 0 };
           
           return (
-            <div 
-              key={routeIndex} 
-              className="route-card bg-white hover:shadow-lg transition-all duration-300 rounded-xl p-4"
-              style={{ borderLeft: `4px solid ${routeColor}` }}
-            >
-              <div className="flex items-center gap-3 mb-3">
-                <div 
-                  className="p-2 rounded-lg transform transition-transform hover:scale-110"
-                  style={{ background: `linear-gradient(to right, ${routeColor}, ${routeColor}CC)` }}
-                >
-                  <Bus className="h-5 w-5 text-white" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-medium text-gray-900" style={{ color: routeColor }}>
-                    {route.busName}
-                  </h4>
-                  <p className="text-sm text-gray-600">
-                    {route.stops.length - 1} {route.stops.length - 1 === 1 ? 'stop' : 'stops'}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <span 
-                    className="inline-block text-sm font-medium px-2 py-1 rounded"
-                    style={{ 
-                      backgroundColor: `${routeColor}20`, 
-                      color: routeColor 
-                    }}
+            <React.Fragment key={routeIndex}>
+              <div 
+                className="route-card bg-white hover:shadow-lg transition-all duration-300 rounded-xl p-4"
+                style={{ borderLeft: `4px solid ${routeColor}` }}
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  <div 
+                    className="p-2 rounded-lg transform transition-transform hover:scale-110"
+                    style={{ background: `linear-gradient(to right, ${routeColor}, ${routeColor}CC)` }}
                   >
-                    Bus {route.busId}
-                  </span>
-                </div>
-              </div>
-
-              <div className="pl-10">
-                <div className="flex items-start mb-4">
-                  <div className="relative mr-4">
-                    <div 
-                      className="absolute top-0 left-1.5 bottom-0 w-0.5"
-                      style={{ background: `linear-gradient(to bottom, #22c55e, ${routeColor})` }}
-                    ></div>
-                    <div className="relative z-10 h-4 w-4 rounded-full bg-green-500 flex items-center justify-center animate-pulse-gentle">
-                      <div className="h-2 w-2 rounded-full bg-white"></div>
-                    </div>
+                    <Bus className="h-5 w-5 text-white" />
                   </div>
-                  <div>
-                    <p className="font-medium text-green-600">{route.from}</p>
-                    <p className="text-sm text-gray-500">
-                      {routeIndex === 0 ? 'Board here' : 'Transfer and board here'}
+                  <div className="flex-1">
+                    <h4 className="font-medium text-gray-900" style={{ color: routeColor }}>
+                      {route.busName}
+                    </h4>
+                    <p className="text-sm text-gray-600">
+                      {route.stops.length - 1} {route.stops.length - 1 === 1 ? 'stop' : 'stops'}
                     </p>
                   </div>
+                  <div className="text-right">
+                    <span 
+                      className="inline-block text-sm font-medium px-2 py-1 rounded"
+                      style={{ 
+                        backgroundColor: `${routeColor}20`, 
+                        color: routeColor 
+                      }}
+                    >
+                      Bus {route.busId}
+                    </span>
+                  </div>
                 </div>
 
-                {route.stops.length > 2 && (
-                  <div className="flex items-center mb-4">
+                <div className="pl-10">
+                  <div className="flex items-start mb-4">
                     <div className="relative mr-4">
                       <div 
                         className="absolute top-0 left-1.5 bottom-0 w-0.5"
-                        style={{ background: `linear-gradient(to bottom, ${routeColor}, ${routeColor})` }}
+                        style={{ background: `linear-gradient(to bottom, #22c55e, ${routeColor})` }}
                       ></div>
-                      <div className="h-6 flex items-center">
-                        <div 
-                          className="relative h-2 w-2 rounded-full border"
-                          style={{ 
-                            backgroundColor: `${routeColor}30`,
-                            borderColor: routeColor
-                          }}
-                        ></div>
+                      <div className="relative z-10 h-4 w-4 rounded-full bg-green-500 flex items-center justify-center animate-pulse-gentle">
+                        <div className="h-2 w-2 rounded-full bg-white"></div>
                       </div>
                     </div>
-                    <div className="text-sm w-full">
-                      <button 
-                        onClick={() => toggleStops(routeIndex)}
-                        className="flex items-center justify-between font-medium hover:text-bus-accent transition-colors w-full pr-4 focus:outline-none"
-                        style={{ color: routeColor }}
-                      >
-                        <span className="flex items-center">
-                          <span className="mr-1">{route.stops.length - 2} intermediate {route.stops.length - 2 === 1 ? 'stop' : 'stops'}</span>
-                        </span>
-                        <span className="text-xs transition-transform duration-300">
-                          {openStops[routeIndex] ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                        </span>
-                      </button>
-                      
-                      {openStops[routeIndex] && (
-                        <div 
-                          className="mt-2 space-y-2 pt-2 rounded-md p-3 animate-fade-in"
-                          style={{ backgroundColor: `${routeColor}10` }}
-                        >
-                          {route.stops.slice(1, -1).map((stop, stopIndex) => (
-                            <div 
-                              key={stopIndex} 
-                              className="relative flex items-center text-gray-600 pl-4 py-1.5 hover:bg-blue-100 transition-colors duration-200 rounded-r-md"
-                              style={{ 
-                                borderLeft: `2px solid ${routeColor}80`,
-                              }}
-                            >
-                              <MapPin 
-                                className="h-3.5 w-3.5 mr-2 animate-pulse-gentle" 
-                                style={{ color: routeColor }}
-                              />
-                              <span className="text-gray-800">{stop}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                    <div>
+                      <p className="font-medium text-green-600">{route.from}</p>
+                      <p className="text-sm text-gray-500">
+                        {routeIndex === 0 ? 'Board here' : 'Transfer and board here'}
+                      </p>
                     </div>
                   </div>
-                )}
 
-                <div className="flex items-start">
-                  <div className="relative mr-4">
-                    <div className="relative z-10 h-4 w-4 rounded-full bg-red-500 flex items-center justify-center animate-pulse-gentle">
-                      <div className="h-2 w-2 rounded-full bg-white"></div>
+                  {route.stops.length > 2 && (
+                    <div className="flex items-center mb-4">
+                      <div className="relative mr-4">
+                        <div 
+                          className="absolute top-0 left-1.5 bottom-0 w-0.5"
+                          style={{ background: `linear-gradient(to bottom, ${routeColor}, ${routeColor})` }}
+                        ></div>
+                        <div className="h-6 flex items-center">
+                          <div 
+                            className="relative h-2 w-2 rounded-full border"
+                            style={{ 
+                              backgroundColor: `${routeColor}30`,
+                              borderColor: routeColor
+                            }}
+                          ></div>
+                        </div>
+                      </div>
+                      <div className="text-sm w-full">
+                        <button 
+                          onClick={() => toggleStops(routeIndex)}
+                          className="flex items-center justify-between font-medium hover:text-bus-accent transition-colors w-full pr-4 focus:outline-none"
+                          style={{ color: routeColor }}
+                        >
+                          <span className="flex items-center">
+                            <span className="mr-1">{route.stops.length - 2} intermediate {route.stops.length - 2 === 1 ? 'stop' : 'stops'}</span>
+                          </span>
+                          <span className="text-xs transition-transform duration-300">
+                            {openStops[routeIndex] ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          </span>
+                        </button>
+                        
+                        {openStops[routeIndex] && (
+                          <div 
+                            className="mt-2 space-y-2 pt-2 rounded-md p-3 animate-fade-in"
+                            style={{ backgroundColor: `${routeColor}10` }}
+                          >
+                            {route.stops.slice(1, -1).map((stop, stopIndex) => (
+                              <div 
+                                key={stopIndex} 
+                                className="relative flex items-center text-gray-600 pl-4 py-1.5 hover:bg-blue-100 transition-colors duration-200 rounded-r-md"
+                                style={{ 
+                                  borderLeft: `2px solid ${routeColor}80`,
+                                }}
+                              >
+                                <MapPin 
+                                  className="h-3.5 w-3.5 mr-2 animate-pulse-gentle" 
+                                  style={{ color: routeColor }}
+                                />
+                                <span className="text-gray-800">{stop}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <p className="font-medium text-red-600">{route.to}</p>
-                    <p className="text-sm text-gray-500">
-                      {routeIndex < currentRoute.routes.length - 1 
-                        ? 'Get off and transfer to next bus' 
-                        : 'Arrive at destination'
-                      }
-                    </p>
+                  )}
+
+                  <div className="flex items-start">
+                    <div className="relative mr-4">
+                      <div className="relative z-10 h-4 w-4 rounded-full bg-red-500 flex items-center justify-center animate-pulse-gentle">
+                        <div className="h-2 w-2 rounded-full bg-white"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-medium text-red-600">{route.to}</p>
+                      <p className="text-sm text-gray-500">
+                        {routeIndex < currentRoute.routes.length - 1 
+                          ? walkingTransfer.required 
+                            ? 'Get off here - walking transfer required' 
+                            : 'Get off and transfer to next bus' 
+                          : 'Arrive at destination'
+                        }
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+              
+              {/* Walking transfer instructions */}
+              {hasNextRoute && walkingTransfer.required && (
+                <div className="flex pl-14 py-3 animate-fade-in">
+                  <div className="flex-grow flex items-center rounded-lg bg-blue-50 p-3 border border-blue-100">
+                    <div className="p-2 bg-blue-100 rounded-full mr-3">
+                      <Walk className="h-4 w-4 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-blue-800">
+                        Walk {walkingTransfer.time} {walkingTransfer.time === 1 ? 'minute' : 'minutes'} ({walkingTransfer.distance}m) 
+                      </p>
+                      <p className="text-xs text-blue-600">
+                        From {route.to} to {nextRoute?.from}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </React.Fragment>
           );
         })}
       </div>
@@ -280,6 +310,13 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
             </h4>
             <p className="text-sm text-amber-700">
               This route requires changing buses. Make sure to get off at the transfer point(s) and board the next bus.
+              {currentRoute.routes.some((r, i) => {
+                if (i < currentRoute.routes.length - 1) {
+                  const transfer = getWalkingTransfer(r.to, currentRoute.routes[i+1].from);
+                  return transfer.required;
+                }
+                return false;
+              }) && " Some transfers require walking between stops."}
             </p>
           </div>
         </div>

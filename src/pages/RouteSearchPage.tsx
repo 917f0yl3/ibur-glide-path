@@ -6,7 +6,7 @@ import RouteSearch from '../components/RouteSearch';
 import LoadingAnimation from '../components/LoadingAnimation';
 import MobileNavbar from '../components/MobileNavbar';
 import { useIsMobile } from '../hooks/use-mobile';
-import { Search } from 'lucide-react';
+import { Search, Walk } from 'lucide-react';
 
 const RouteSearchPage = () => {
   const [loading, setLoading] = useState(true);
@@ -47,6 +47,12 @@ const RouteSearchPage = () => {
         )}
         
         <div className="animate-fade-in">
+          <div className="mb-4 flex justify-center items-center">
+            <div className="bg-white bg-opacity-70 px-4 py-2 rounded-full flex items-center space-x-2 shadow-sm">
+              <Walk className="h-4 w-4 text-blue-600" />
+              <span className="text-sm text-blue-600 font-medium">Now with walking transfer guidance</span>
+            </div>
+          </div>
           <RouteSearch initialFrom={fromParam || ''} initialTo={toParam || ''} />
         </div>
       </main>
