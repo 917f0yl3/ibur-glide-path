@@ -3,7 +3,7 @@
 
 // Map of nearby stops that require walking between them
 export const nearbyTransfers = new Map<string, {to: string, distanceMeters: number}>([
-  // PIMS connections
+  // PIMS connections - Bidirectional walking transfers
   ['PIMS Hospital', {to: 'PIMS Metro Station', distanceMeters: 650}],
   ['PIMS Gate', {to: 'PIMS Metro Station', distanceMeters: 500}],
   ['PIMS Metro Station', {to: 'PIMS Hospital', distanceMeters: 650}],
@@ -119,7 +119,7 @@ export const findNearestMajorHub = (fromStop: string, maxWalkingDistance: number
   return null;
 };
 
-// Enhanced suggestion function that checks for walkable major hubs
+// Enhanced suggestion function that checks for walkable major hubs and incorporates them into routes
 export const suggestWalkableRouteOption = (
   fromStop: string, 
   toStop: string,
@@ -149,4 +149,115 @@ export const suggestWalkableRouteOption = (
     walkToHub: nearestHub,
     routes: hubRoutes
   };
+};
+
+// New function: Get integrated route combining walking transfer with bus routes
+// This is a key enhancement to treat walking transfers as official parts of routes
+export const getIntegratedWalkingRoute = (
+  fromStop: string,
+  toStop: string,
+  availableRoutes: any[]
+): {
+  segments: Array<{
+    type: 'bus' | 'walk';
+    from: string;
+    to: string;
+    route?: any;
+    distanceMeters?: number;
+    walkingTime?: number;
+  }>;
+  totalSegments: number;
+} | null => {
+  // Check direct routes first
+  const directRoutes = availableRoutes.filter(route => 
+    route.stops.includes(fromStop) && 
+    route.stops.includes(toStop) &&
+    route.stops.indexOf(toStop) > route.stops.indexOf(fromStop)
+  );
+  
+  if (directRoutes.length > 0) {
+    return {
+      segments: [{
+        type: 'bus',
+        from: fromStop,
+        to: toStop,
+        route: directRoutes[0]
+      }],
+      totalSegments: 1
+    };
+  }
+  
+  // Try walking transfers for major hubs like PIMS
+  const walkableTransfers = findAllNearbyTransfers(fromStop);
+  
+  // For each possible walking transfer, check if there are routes from there to destination
+  for (const transfer of walkableTransfers) {
+    const routesAfterWalking = availableRoutes.filter(route => 
+      route.stops.includes(transfer.to) && 
+      route.stops.includes(toStop) &&
+      route.stops.indexOf(toStop) > route.stops.indexOf(transfer.to)
+    );
+    
+    if (routesAfterWalking.length > 0) {
+      // We found a valid walk + bus route
+      return {
+        segments: [
+          {
+            type: 'walk',
+            from: fromStop,
+            to: transfer.to,
+            distanceMeters: transfer.distanceMeters,
+            walkingTime: transfer.walkingTime
+          },
+          {
+            type: 'bus',
+            from: transfer.to,
+            to: toStop,
+            route: routesAfterWalking[0]
+          }
+        ],
+        totalSegments: 2
+      };
+    }
+  }
+  
+  // Special focus on PIMS Metro ↔ PIMS Hospital bidirectional transfer
+  if (fromStop === 'PIMS Metro Station' || fromStop === 'PIMS Hospital') {
+    const alternateStop = fromStop === 'PIMS Metro Station' ? 'PIMS Hospital' : 'PIMS Metro Station';
+    const walkingTransfer = getWalkingTransfer(fromStop, alternateStop);
+    
+    if (walkingTransfer.required) {
+      // Now check for routes from this alternate stop
+      const routesFromAlternate = availableRoutes.filter(route => 
+        route.stops.includes(alternateStop) && 
+        route.stops.includes(toStop) &&
+        route.stops.indexOf(toStop) > route.stops.indexOf(alternateStop)
+      );
+      
+      if (routesFromAlternate.length > 0) {
+        // We found a valid route via the PIMS walking transfer
+        return {
+          segments: [
+            {
+              type: 'walk',
+              from: fromStop,
+              to: alternateStop,
+              distanceMeters: walkingTransfer.distance,
+              walkingTime: walkingTransfer.time
+            },
+            {
+              type: 'bus',
+              from: alternateStop,
+              to: toStop,
+              route: routesFromAlternate[0]
+            }
+          ],
+          totalSegments: 2
+        };
+      }
+    }
+  }
+  
+  // If no integrated route found
+  return null;
 };
