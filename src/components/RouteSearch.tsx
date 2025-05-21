@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, ArrowRight, Heart, Star, Bus, Route, PersonStanding } from 'lucide-react';
 import { useBus } from '../context/BusContext';
@@ -6,7 +5,7 @@ import RouteDisplay from './RouteDisplay';
 import LoadingAnimation from './LoadingAnimation';
 import { toast } from "../components/ui/use-toast";
 import { Input } from "./ui/input";
-import { findMultiLegJourney, formatComplexJourney, calculateJourneyDetails } from '../utils/walkingUtils';
+import { findPimsWalkingTransferRoutes } from '../utils/walkingUtils';
 
 interface RouteSearchProps {
   initialFrom?: string;
@@ -172,7 +171,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
         console.log("No standard routes found, trying advanced routing...");
         
         // Try the complex journey finder with multi-leg and walking support
-        const complexJourney = findMultiLegJourney(from, to, busRoutes);
+        const complexJourney = findPimsWalkingTransferRoutes(from, to, busRoutes);
         
         if (complexJourney) {
           console.log("Found complex journey:", complexJourney);
