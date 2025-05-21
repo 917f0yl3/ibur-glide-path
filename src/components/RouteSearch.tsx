@@ -166,28 +166,20 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       // First try to find regular routes
       let allRoutes = findAllRoutes(from, to);
       
-      // If no standard routes found and advanced routing is enabled, try the complex journey finder
+      // If no standard routes found and advanced routing is enabled, try walking transfers
       if (useAdvancedRouting && (!allRoutes || allRoutes.length === 0)) {
-        console.log("No standard routes found, trying advanced routing...");
+        console.log("No standard routes found, trying advanced routing with walking transfers...");
         
-        // Try the complex journey finder with multi-leg and walking support
-        const complexJourney = findPimsWalkingTransferRoutes(from, to, busRoutes);
+        // Use the PIMS walking transfer routes finder
+        const walkingTransferRoutes = findPimsWalkingTransferRoutes(from, to, busRoutes);
         
-        if (complexJourney) {
-          console.log("Found complex journey:", complexJourney);
-          const journeyDetails = calculateJourneyDetails(complexJourney);
-          console.log("Journey details:", journeyDetails);
-          
-          // Format the complex journey as a route result
-          const formattedJourney = formatComplexJourney(complexJourney);
-          
-          if (formattedJourney) {
-            allRoutes = [formattedJourney];
-          }
+        if (walkingTransferRoutes && walkingTransferRoutes.length > 0) {
+          console.log("Found walking transfer routes:", walkingTransferRoutes);
+          allRoutes = walkingTransferRoutes;
         }
       }
       
-      // Show up to 5 routes (previously only showing 2)
+      // Show up to 5 routes
       const filteredRoutes = allRoutes && allRoutes.length > 5 
         ? allRoutes.slice(0, 5) // Show top 5 routes
         : allRoutes || [];
