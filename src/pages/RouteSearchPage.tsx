@@ -6,7 +6,7 @@ import RouteSearch from '../components/RouteSearch';
 import LoadingAnimation from '../components/LoadingAnimation';
 import MobileNavbar from '../components/MobileNavbar';
 import { useIsMobile } from '../hooks/use-mobile';
-import { Search, PersonStanding } from 'lucide-react';
+import { Search, PersonStanding, Route } from 'lucide-react';
 
 const RouteSearchPage = () => {
   const [loading, setLoading] = useState(true);
@@ -47,10 +47,14 @@ const RouteSearchPage = () => {
         )}
         
         <div className="animate-fade-in">
-          <div className="mb-4 flex justify-center items-center">
+          <div className="mb-4 flex justify-center items-center gap-2">
             <div className="bg-white bg-opacity-70 px-4 py-2 rounded-full flex items-center space-x-2 shadow-sm">
               <PersonStanding className="h-4 w-4 text-blue-600" />
-              <span className="text-sm text-blue-600 font-medium">Advanced walking transfer guidance</span>
+              <span className="text-sm text-blue-600 font-medium">Walking transfers</span>
+            </div>
+            <div className="bg-white bg-opacity-70 px-4 py-2 rounded-full flex items-center space-x-2 shadow-sm">
+              <Route className="h-4 w-4 text-green-600" />
+              <span className="text-sm text-green-600 font-medium">Multi-line journeys</span>
             </div>
           </div>
           <RouteSearch initialFrom={fromParam || ''} initialTo={toParam || ''} />
