@@ -67,7 +67,17 @@ export const isMajorTransferHub = (stop: string): boolean => {
   return majorTransferHubs.includes(stop);
 };
 
-// Find basic routes after walking
+// Is bus route from specific category (FR, BRT, Shuttle)
+const isCategoryBusRoute = (busRoute: any): boolean => {
+  if (!busRoute || !busRoute.name) return false;
+  
+  const routeName = busRoute.name.toUpperCase();
+  return routeName.includes('FR') || // Feeder Routes
+         routeName.includes('BRT') || // BRT Routes
+         routeName.includes('SHUTTLE'); // Shuttle Services
+};
+
+// Find routes after walking between PIMS Hospital and PIMS Metro Station
 export const findRoutesAfterWalking = (
   fromStop: string, 
   destinationStop: string,
@@ -87,11 +97,22 @@ export const findRoutesAfterWalking = (
   }
   
   // Find buses from the walk destination to the final destination
-  const routesFromTransferStop = availableRoutes.filter(route => 
-    route.stops.includes(walkDestination) && 
-    route.stops.includes(destinationStop) &&
-    route.stops.indexOf(destinationStop) > route.stops.indexOf(walkDestination)
-  );
+  // Specifically look for FR Buses, BRT Routes, and Shuttle Services
+  const routesFromTransferStop = availableRoutes.filter(route => {
+    // Check if route passes through the walk destination
+    if (!route.stops.includes(walkDestination)) return false;
+    
+    // Check if route passes through the final destination
+    if (!route.stops.includes(destinationStop)) return false;
+    
+    // Special handling for checking category routes (FR, BRT, Shuttle)
+    const isCategoryRoute = isCategoryBusRoute(route);
+    
+    // Either must be a category route OR must reach destination after transfer stop
+    const validRouteOrder = route.stops.indexOf(destinationStop) > route.stops.indexOf(walkDestination);
+    
+    return isCategoryRoute || validRouteOrder;
+  });
   
   if (routesFromTransferStop.length === 0) {
     return null;
@@ -181,11 +202,15 @@ export const findPimsWalkingTransferRoutes = (
       continue;
     }
     
+    // Check if this is a FR, BRT or Shuttle route
+    const isCategoryRoute = isCategoryBusRoute(route);
+    
     const transferStopIndex = route.stops.indexOf(walkDestination);
     const destStopIndex = route.stops.indexOf(toStop);
     
-    // Only consider routes where destination comes after transfer stop
-    if (transferStopIndex < destStopIndex) {
+    // For category routes (FR, BRT, Shuttle), consider routes in both directions
+    // For regular routes, only consider routes where destination comes after transfer stop
+    if (isCategoryRoute || transferStopIndex < destStopIndex) {
       routes.push(
         createRouteWithWalkingSegment(
           fromStop,
@@ -221,15 +246,33 @@ export const suggestWalkableRouteOption = (
   }
   
   // Find buses from the walk destination to the final destination
-  const routesFromTransferStop = availableRoutes.filter(route => 
-    route.stops.includes(walkDestination) && 
-    route.stops.includes(toStop) &&
-    route.stops.indexOf(toStop) > route.stops.indexOf(walkDestination)
-  );
+  // Specifically prioritize FR Buses, BRT Routes, and Shuttle Services
+  const routesFromTransferStop = availableRoutes.filter(route => {
+    // Must include both transfer point and destination
+    if (!route.stops.includes(walkDestination) || !route.stops.includes(toStop)) {
+      return false;
+    }
+    
+    // Special handling for FR, BRT, or Shuttle routes (prioritize these)
+    const isCategoryRoute = isCategoryBusRoute(route);
+    
+    // For regular routes, destination should be after transfer point
+    const validRouteOrder = route.stops.indexOf(toStop) > route.stops.indexOf(walkDestination);
+    
+    // Either must be a category route OR must have valid route order
+    return isCategoryRoute || validRouteOrder;
+  });
   
   if (routesFromTransferStop.length === 0) {
     return null;
   }
+  
+  // Prioritize category routes (FR, BRT, Shuttle) in the returned list
+  const sortedRoutes = [...routesFromTransferStop].sort((a, b) => {
+    const aIsCategoryRoute = isCategoryBusRoute(a) ? 1 : 0;
+    const bIsCategoryRoute = isCategoryBusRoute(b) ? 1 : 0;
+    return bIsCategoryRoute - aIsCategoryRoute; // Sort category routes first
+  });
   
   return {
     walkToHub: {
@@ -237,6 +280,6 @@ export const suggestWalkableRouteOption = (
       distanceMeters: walkingTransfer.distance,
       walkingTime: walkingTransfer.time
     },
-    routes: routesFromTransferStop
+    routes: sortedRoutes
   };
 };

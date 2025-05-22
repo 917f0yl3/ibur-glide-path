@@ -170,7 +170,7 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       if (useAdvancedRouting && (!allRoutes || allRoutes.length === 0)) {
         console.log("No standard routes found, trying advanced routing with walking transfers...");
         
-        // Use the PIMS walking transfer routes finder
+        // Use the PIMS walking transfer routes finder with priority on FR, BRT, and Shuttle services
         const walkingTransferRoutes = findPimsWalkingTransferRoutes(from, to, busRoutes);
         
         if (walkingTransferRoutes && walkingTransferRoutes.length > 0) {
