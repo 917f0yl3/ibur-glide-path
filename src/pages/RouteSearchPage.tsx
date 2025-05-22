@@ -8,7 +8,7 @@ import MobileNavbar from '../components/MobileNavbar';
 import { useIsMobile } from '../hooks/use-mobile';
 import { Search, PersonStanding, Route } from 'lucide-react';
 import { useBus } from '../context/BusContext';
-import { getWalkingTransfer } from '../utils/walkingUtils';
+import { getWalkingTransfer, isPimsStop } from '../utils/walkingUtils';
 
 const RouteSearchPage = () => {
   const [loading, setLoading] = useState(true);
@@ -29,17 +29,11 @@ const RouteSearchPage = () => {
   const toParam = searchParams.get('to');
 
   // Check for special PIMS walking transfer
-  const hasPimsTransfer = fromParam && toParam && (
-    (fromParam === 'PIMS Hospital' && toParam !== 'PIMS Metro Station') || 
-    (fromParam === 'PIMS Metro Station' && toParam !== 'PIMS Hospital')
-  );
+  const hasPimsTransfer = fromParam && toParam && isPimsStop(fromParam);
 
   // Check walking transfers for PIMS specifically
-  const pimsWalkingTransfer = fromParam && (
-    fromParam === 'PIMS Hospital' ? getWalkingTransfer('PIMS Hospital', 'PIMS Metro Station') :
-    fromParam === 'PIMS Metro Station' ? getWalkingTransfer('PIMS Metro Station', 'PIMS Hospital') : 
-    null
-  );
+  const pimsWalkingTransfer = fromParam && isPimsStop(fromParam) && 
+    getWalkingTransfer(fromParam, fromParam === 'PIMS Hospital' ? 'PIMS Metro Station' : 'PIMS Hospital');
 
   if (loading) {
     return (
@@ -63,7 +57,7 @@ const RouteSearchPage = () => {
         )}
         
         <div className="animate-fade-in">
-          <div className="mb-4 flex justify-center items-center gap-2">
+          <div className="mb-4 flex justify-center items-center gap-2 flex-wrap">
             {hasPimsTransfer && pimsWalkingTransfer?.required && (
               <div className="bg-blue-100 px-4 py-2 rounded-full flex items-center space-x-2 shadow-sm border border-blue-200">
                 <PersonStanding className="h-4 w-4 text-blue-600" />

@@ -5,7 +5,11 @@ import RouteDisplay from './RouteDisplay';
 import LoadingAnimation from './LoadingAnimation';
 import { toast } from "../components/ui/use-toast";
 import { Input } from "./ui/input";
-import { findPimsWalkingTransferRoutes } from '../utils/walkingUtils';
+import { 
+  findPimsWalkingTransferRoutes, 
+  isCategoryBusRoute,
+  findConnectingRoutesAfterWalking
+} from '../utils/walkingUtils';
 
 interface RouteSearchProps {
   initialFrom?: string;
@@ -170,8 +174,28 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       if (useAdvancedRouting && (!allRoutes || allRoutes.length === 0)) {
         console.log("No standard routes found, trying advanced routing with walking transfers...");
         
-        // Use the PIMS walking transfer routes finder with priority on FR, BRT, and Shuttle services
-        const walkingTransferRoutes = findPimsWalkingTransferRoutes(from, to, busRoutes);
+        // First check for direct routes after walking (walk + one bus)
+        let walkingTransferRoutes = findPimsWalkingTransferRoutes(from, to, busRoutes);
+        
+        if (!walkingTransferRoutes || walkingTransferRoutes.length === 0) {
+          console.log("No direct walking transfer routes found, checking for connections...");
+          
+          // If no direct walking routes found, try to find connecting routes 
+          // (walk + bus + bus connections)
+          const connectingRoutesRaw = findConnectingRoutesAfterWalking(from, to, busRoutes);
+          
+          if (connectingRoutesRaw.length > 0) {
+            console.log("Found connecting routes via walking transfer:", connectingRoutesRaw);
+            // Extract the ready-to-use route objects
+            const readyConnectingRoutes = connectingRoutesRaw.filter(r => 
+              r.routes && Array.isArray(r.routes) && r.routes.length > 0
+            );
+            
+            if (readyConnectingRoutes.length > 0) {
+              walkingTransferRoutes = readyConnectingRoutes;
+            }
+          }
+        }
         
         if (walkingTransferRoutes && walkingTransferRoutes.length > 0) {
           console.log("Found walking transfer routes:", walkingTransferRoutes);
