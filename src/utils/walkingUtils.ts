@@ -198,7 +198,8 @@ export const findConnectingRoutesAfterWalking = (
 };
 
 // Helper: Check if a stop is one of the PIMS stops
-const isPimsStop = (stop: string): boolean => {
+// Export this function to fix the error in RouteSearchPage.tsx
+export const isPimsStop = (stop: string): boolean => {
   return stop === 'PIMS Hospital' || stop === 'PIMS Metro Station';
 };
 
@@ -529,3 +530,4 @@ export const suggestWalkableRouteOption = (
     routes: sortedRoutes
   };
 };
+
