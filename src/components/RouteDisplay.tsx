@@ -1,10 +1,11 @@
+
 import React, { useState } from 'react';
 import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag, PersonStanding } from 'lucide-react';
 import { RouteResult } from '../context/BusContext';
 import { 
   getWalkingTransfer, 
-  findAllNearbyTransfers, 
-  suggestWalkableRouteOption, 
+  findAllNearbyTransfers,
+  suggestWalkableRouteOption,
   majorTransferHubs
 } from '../utils/walkingUtils';
 
