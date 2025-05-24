@@ -118,15 +118,10 @@ export const findPimsWalkingTransferRoutes = (
 ): any[] => {
   const routes: any[] = [];
   
-  // Only check for PIMS transfers
-  if (!isPimsStop(fromStop)) {
-    return routes;
-  }
-  
   console.log(`Checking PIMS walking transfer routes from ${fromStop} to ${toStop}`);
   
-  // First, check if user just wants to walk between PIMS stops
-  if (isPimsStop(toStop)) {
+  // Case 1: Direct walking between PIMS stops
+  if (isPimsStop(fromStop) && isPimsStop(toStop)) {
     const walkingRoute = createPimsWalkingRoute(fromStop, toStop);
     if (walkingRoute) {
       routes.push(walkingRoute);
@@ -134,80 +129,204 @@ export const findPimsWalkingTransferRoutes = (
     }
   }
   
-  // Get the walking destination (the other PIMS stop)
-  const walkDestination = getPimsWalkDestination(fromStop);
-  
-  if (!walkDestination) {
-    return routes;
+  // Case 2: Starting from PIMS stop - walk to other PIMS stop then take bus
+  if (isPimsStop(fromStop)) {
+    const walkDestination = getPimsWalkDestination(fromStop);
+    
+    if (walkDestination) {
+      const walkingTransfer = getWalkingTransfer(fromStop, walkDestination);
+      
+      if (walkingTransfer.required) {
+        console.log(`Walking transfer available: ${walkingTransfer.time} min to ${walkDestination}`);
+        
+        // Find buses from the walk destination to the final destination
+        const routesFromTransferStop = availableRoutes.filter(route => {
+          if (!route.stops.includes(walkDestination) || !route.stops.includes(toStop)) {
+            return false;
+          }
+          
+          const isPimsHospitalRoute = isPimsHospitalBus(route);
+          const isCategoryRoute = isCategoryBusRoute(route);
+          const validRouteOrder = route.stops.indexOf(toStop) > route.stops.indexOf(walkDestination);
+          
+          return isPimsHospitalRoute || isCategoryRoute || validRouteOrder;
+        });
+        
+        // Convert each route to walking + bus combination
+        routesFromTransferStop.forEach(route => {
+          routes.push({
+            direct: false,
+            routes: [
+              {
+                type: 'walk',
+                busId: 'walking',
+                busName: `Walk ${walkingTransfer.time} min`,
+                from: fromStop,
+                to: walkDestination,
+                stops: [fromStop, walkDestination],
+                distanceMeters: walkingTransfer.distance,
+                walkingTime: walkingTransfer.time,
+                color: '#3B82F6'
+              },
+              {
+                busId: route.id,
+                busName: route.name,
+                from: walkDestination,
+                to: toStop,
+                stops: route.stops.slice(
+                  route.stops.indexOf(walkDestination),
+                  route.stops.indexOf(toStop) + 1
+                ),
+                color: route.color
+              }
+            ],
+            walkSegments: 1,
+            busSegments: 1,
+            totalWalkingDistance: walkingTransfer.distance,
+            totalWalkingTime: walkingTransfer.time
+          });
+        });
+      }
+    }
   }
   
-  const walkingTransfer = getWalkingTransfer(fromStop, walkDestination);
-  
-  if (!walkingTransfer.required) {
-    return routes;
+  // Case 3: NOT starting from PIMS but destination requires PIMS transfer
+  // Find routes that go from origin to PIMS Hospital, then walk to PIMS Metro, then continue
+  if (!isPimsStop(fromStop)) {
+    console.log(`Checking routes via PIMS Hospital from ${fromStop} to ${toStop}`);
+    
+    // Find routes that go from origin to PIMS Hospital
+    const routesToPimsHospital = availableRoutes.filter(route => {
+      if (!route.stops.includes(fromStop) || !route.stops.includes('PIMS Hospital')) {
+        return false;
+      }
+      
+      // Check if PIMS Hospital comes after the starting point
+      const fromIndex = route.stops.indexOf(fromStop);
+      const pimsIndex = route.stops.indexOf('PIMS Hospital');
+      
+      return pimsIndex > fromIndex;
+    });
+    
+    console.log(`Found ${routesToPimsHospital.length} routes to PIMS Hospital`);
+    
+    // For each route to PIMS Hospital, check if we can walk to Metro and continue
+    routesToPimsHospital.forEach(routeToPims => {
+      const walkingTransfer = getWalkingTransfer('PIMS Hospital', 'PIMS Metro Station');
+      
+      if (walkingTransfer.required) {
+        // Find routes from PIMS Metro Station to final destination
+        const routesFromMetro = availableRoutes.filter(route => {
+          if (!route.stops.includes('PIMS Metro Station') || !route.stops.includes(toStop)) {
+            return false;
+          }
+          
+          const metroIndex = route.stops.indexOf('PIMS Metro Station');
+          const destIndex = route.stops.indexOf(toStop);
+          
+          return destIndex > metroIndex;
+        });
+        
+        // Create bus + walk + bus combinations
+        routesFromMetro.forEach(routeFromMetro => {
+          routes.push({
+            direct: false,
+            routes: [
+              {
+                busId: routeToPims.id,
+                busName: routeToPims.name,
+                from: fromStop,
+                to: 'PIMS Hospital',
+                stops: routeToPims.stops.slice(
+                  routeToPims.stops.indexOf(fromStop),
+                  routeToPims.stops.indexOf('PIMS Hospital') + 1
+                ),
+                color: routeToPims.color
+              },
+              {
+                type: 'walk',
+                busId: 'walking',
+                busName: `Walk ${walkingTransfer.time} min`,
+                from: 'PIMS Hospital',
+                to: 'PIMS Metro Station',
+                stops: ['PIMS Hospital', 'PIMS Metro Station'],
+                distanceMeters: walkingTransfer.distance,
+                walkingTime: walkingTransfer.time,
+                color: '#3B82F6'
+              },
+              {
+                busId: routeFromMetro.id,
+                busName: routeFromMetro.name,
+                from: 'PIMS Metro Station',
+                to: toStop,
+                stops: routeFromMetro.stops.slice(
+                  routeFromMetro.stops.indexOf('PIMS Metro Station'),
+                  routeFromMetro.stops.indexOf(toStop) + 1
+                ),
+                color: routeFromMetro.color
+              }
+            ],
+            walkSegments: 1,
+            busSegments: 2,
+            totalWalkingDistance: walkingTransfer.distance,
+            totalWalkingTime: walkingTransfer.time
+          });
+        });
+      }
+    });
+    
+    // Also check if destination is PIMS Metro Station - can go to PIMS Hospital and walk
+    if (toStop === 'PIMS Metro Station') {
+      console.log(`Checking routes to PIMS Hospital with walking to Metro Station`);
+      
+      routesToPimsHospital.forEach(routeToPims => {
+        const walkingTransfer = getWalkingTransfer('PIMS Hospital', 'PIMS Metro Station');
+        
+        if (walkingTransfer.required) {
+          routes.push({
+            direct: false,
+            routes: [
+              {
+                busId: routeToPims.id,
+                busName: routeToPims.name,
+                from: fromStop,
+                to: 'PIMS Hospital',
+                stops: routeToPims.stops.slice(
+                  routeToPims.stops.indexOf(fromStop),
+                  routeToPims.stops.indexOf('PIMS Hospital') + 1
+                ),
+                color: routeToPims.color
+              },
+              {
+                type: 'walk',
+                busId: 'walking',
+                busName: `Walk ${walkingTransfer.time} min`,
+                from: 'PIMS Hospital',
+                to: 'PIMS Metro Station',
+                stops: ['PIMS Hospital', 'PIMS Metro Station'],
+                distanceMeters: walkingTransfer.distance,
+                walkingTime: walkingTransfer.time,
+                color: '#3B82F6'
+              }
+            ],
+            walkSegments: 1,
+            busSegments: 1,
+            totalWalkingDistance: walkingTransfer.distance,
+            totalWalkingTime: walkingTransfer.time
+          });
+        }
+      });
+    }
   }
   
-  console.log(`Walking transfer available: ${walkingTransfer.time} min to ${walkDestination}`);
-  
-  // Find buses from the walk destination to the final destination
-  const routesFromTransferStop = availableRoutes.filter(route => {
-    // Must include both transfer point and destination
-    if (!route.stops.includes(walkDestination) || !route.stops.includes(toStop)) {
-      return false;
+  // Sort: prioritize fewer transfers, then PIMS Hospital buses, then category routes
+  return routes.sort((a, b) => {
+    // Prioritize fewer bus segments
+    if (a.busSegments !== b.busSegments) {
+      return a.busSegments - b.busSegments;
     }
     
-    // Special handling for PIMS Hospital buses and category routes (prioritize these)
-    const isPimsHospitalRoute = isPimsHospitalBus(route);
-    const isCategoryRoute = isCategoryBusRoute(route);
-    
-    // For regular routes, destination should be after transfer point
-    const validRouteOrder = route.stops.indexOf(toStop) > route.stops.indexOf(walkDestination);
-    
-    // Either must be a PIMS Hospital bus, category route OR must have valid route order
-    return isPimsHospitalRoute || isCategoryRoute || validRouteOrder;
-  });
-  
-  // Convert each route to walking + bus combination
-  routesFromTransferStop.forEach(route => {
-    routes.push({
-      direct: false,
-      routes: [
-        {
-          type: 'walk',
-          busId: 'walking',
-          busName: `Walk ${walkingTransfer.time} min`,
-          from: fromStop,
-          to: walkDestination,
-          stops: [fromStop, walkDestination],
-          distanceMeters: walkingTransfer.distance,
-          walkingTime: walkingTransfer.time,
-          color: '#3B82F6'
-        },
-        {
-          busId: route.id,
-          busName: route.name,
-          from: walkDestination,
-          to: toStop,
-          stops: route.stops.slice(
-            route.stops.indexOf(walkDestination),
-            route.stops.indexOf(toStop) + 1
-          ),
-          color: route.color
-        }
-      ],
-      walkSegments: 1,
-      busSegments: 1,
-      totalWalkingDistance: walkingTransfer.distance,
-      totalWalkingTime: walkingTransfer.time
-    });
-  });
-  
-  // Sort: prioritize PIMS Hospital buses, then category routes
-  return routes.sort((a, b) => {
-    // If it's just walking, prioritize it
-    if (a.busSegments === 0 && b.busSegments > 0) return -1;
-    if (a.busSegments > 0 && b.busSegments === 0) return 1;
-    
+    // If same number of segments, prioritize PIMS Hospital buses
     if (a.busSegments > 0 && b.busSegments > 0) {
       const aHasPimsHospitalBus = a.routes.some((r: any) => r.type !== 'walk' && isPimsHospitalBus(r));
       const bHasPimsHospitalBus = b.routes.some((r: any) => r.type !== 'walk' && isPimsHospitalBus(r));
