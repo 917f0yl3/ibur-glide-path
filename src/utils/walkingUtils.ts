@@ -1,4 +1,3 @@
-
 // Walking transfer utility functions
 
 // Map of nearby stops that require walking between them - ONLY PIMS connections
@@ -438,4 +437,69 @@ export const suggestWalkableRouteOption = (
     },
     routes: sortedRoutes
   };
+};
+
+// NEW: Check if a bus route stops at a PIMS location and can connect via walking
+export const getWalkingConnectionForRoute = (route: any, destinationStop: string): {
+  canWalk: boolean;
+  walkFrom?: string;
+  walkTo?: string;
+  walkingTime?: number;
+  walkingDistance?: number;
+  hasOnwardConnections?: boolean;
+} => {
+  if (!route || !route.stops) return { canWalk: false };
+  
+  // Check if route stops at PIMS Hospital and destination is not PIMS Metro
+  if (route.stops.includes('PIMS Hospital') && destinationStop !== 'PIMS Metro Station') {
+    const walkingTransfer = getWalkingTransfer('PIMS Hospital', 'PIMS Metro Station');
+    
+    if (walkingTransfer.required) {
+      return {
+        canWalk: true,
+        walkFrom: 'PIMS Hospital',
+        walkTo: 'PIMS Metro Station',
+        walkingTime: walkingTransfer.time,
+        walkingDistance: walkingTransfer.distance,
+        hasOnwardConnections: true
+      };
+    }
+  }
+  
+  // Check if route stops at PIMS Metro and destination is not PIMS Hospital
+  if (route.stops.includes('PIMS Metro Station') && destinationStop !== 'PIMS Hospital') {
+    const walkingTransfer = getWalkingTransfer('PIMS Metro Station', 'PIMS Hospital');
+    
+    if (walkingTransfer.required) {
+      return {
+        canWalk: true,
+        walkFrom: 'PIMS Metro Station',
+        walkTo: 'PIMS Hospital',
+        walkingTime: walkingTransfer.time,
+        walkingDistance: walkingTransfer.distance,
+        hasOnwardConnections: true
+      };
+    }
+  }
+  
+  return { canWalk: false };
+};
+
+// NEW: Get available onward routes from a walking destination
+export const getOnwardRoutesFromWalkDestination = (
+  walkDestination: string, 
+  finalDestination: string, 
+  availableRoutes: any[]
+): any[] => {
+  return availableRoutes.filter(route => {
+    if (!route.stops.includes(walkDestination) || !route.stops.includes(finalDestination)) {
+      return false;
+    }
+    
+    const walkDestIndex = route.stops.indexOf(walkDestination);
+    const finalDestIndex = route.stops.indexOf(finalDestination);
+    
+    // Final destination should come after walk destination
+    return finalDestIndex > walkDestIndex;
+  });
 };

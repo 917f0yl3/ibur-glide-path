@@ -1,13 +1,15 @@
-
 import React, { useState } from 'react';
-import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag, PersonStanding } from 'lucide-react';
+import { Bus, ArrowRight, AlertCircle, Clock, MapPin, ChevronDown, ChevronUp, Tag, PersonStanding, Route as RouteIcon } from 'lucide-react';
 import { RouteResult } from '../context/BusContext';
 import { 
   getWalkingTransfer, 
   findAllNearbyTransfers,
   suggestWalkableRouteOption,
-  majorTransferHubs
+  majorTransferHubs,
+  getWalkingConnectionForRoute,
+  getOnwardRoutesFromWalkDestination
 } from '../utils/walkingUtils';
+import { useBus } from '../context/BusContext';
 
 interface RouteDisplayProps {
   results: RouteResult[] | { noRoute: boolean }[];
@@ -18,12 +20,22 @@ interface RouteDisplayProps {
 const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [openStops, setOpenStops] = useState<Record<string, boolean>>({});
+  const [showWalkingOptions, setShowWalkingOptions] = useState<Record<string, boolean>>({});
+  const { busRoutes } = useBus();
   
   // Toggle open/close for intermediate stops
   const toggleStops = (routeIndex: number) => {
     setOpenStops(prev => ({
       ...prev,
       [routeIndex]: !prev[routeIndex]
+    }));
+  };
+
+  // Toggle walking options for a route
+  const toggleWalkingOptions = (routeKey: string) => {
+    setShowWalkingOptions(prev => ({
+      ...prev,
+      [routeKey]: !prev[routeKey]
     }));
   };
   
@@ -216,6 +228,12 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
               // Determine color for route card border
               const mainRouteColor = item.route.routes[0]?.color || "#0EA5E9";
               
+              // Check for walking connections in this route
+              const routeHasWalkingConnection = item.route.routes.some(route => {
+                const walkConnection = getWalkingConnectionForRoute(route, to);
+                return walkConnection.canWalk;
+              });
+              
               return (
                 <button
                   key={index}
@@ -241,8 +259,14 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
                           </React.Fragment>
                         ))}
                       </span>
-                      <div className="text-sm text-gray-600">
+                      <div className="text-sm text-gray-600 flex items-center gap-2">
                         {item.route.direct ? 'Direct Route' : `${item.transferCount} ${item.transferCount === 1 ? 'Transfer' : 'Transfers'}`}
+                        {routeHasWalkingConnection && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-700 border border-blue-200">
+                            <PersonStanding className="h-3 w-3 mr-1" />
+                            Walk option
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex flex-col items-end">
@@ -281,6 +305,16 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
       <div className="space-y-6">
         {currentRoute.routes.map((route, routeIndex) => {
           const routeColor = route.color || "#0EA5E9";
+          const routeKey = `${selectedRouteIndex}-${routeIndex}`;
+          
+          // Check if this route has walking connections
+          const walkConnection = getWalkingConnectionForRoute(route, to);
+          
+          // Get onward routes if walking connection exists
+          const onwardRoutes = walkConnection.canWalk && walkConnection.walkTo 
+            ? getOnwardRoutesFromWalkDestination(walkConnection.walkTo, to, busRoutes).slice(0, 3)
+            : [];
+          
           // Check if this is not the last route segment
           const hasNextRoute = routeIndex < currentRoute.routes.length - 1;
           // If there's a next route, check if walking transfer is required
@@ -323,6 +357,73 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
                   </div>
                 </div>
 
+                {/* Walking Transfer Option */}
+                {walkConnection.canWalk && onwardRoutes.length > 0 && (
+                  <div className="mb-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-lg p-3 border border-blue-100">
+                    <button
+                      onClick={() => toggleWalkingOptions(routeKey)}
+                      className="w-full flex items-center justify-between text-left hover:bg-blue-100 transition-colors rounded-lg p-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <PersonStanding className="h-4 w-4 text-blue-600" />
+                        <span className="text-sm font-medium text-blue-800">
+                          Walking Transfer Available
+                        </span>
+                        <span className="text-xs bg-blue-200 text-blue-700 px-2 py-1 rounded-full">
+                          {walkConnection.walkingTime} min • {walkConnection.walkingDistance}m
+                        </span>
+                      </div>
+                      {showWalkingOptions[routeKey] ? 
+                        <ChevronUp className="h-4 w-4 text-blue-600" /> : 
+                        <ChevronDown className="h-4 w-4 text-blue-600" />
+                      }
+                    </button>
+                    
+                    {showWalkingOptions[routeKey] && (
+                      <div className="mt-3 space-y-2 animate-fade-in">
+                        <div className="flex items-center gap-2 text-sm text-blue-700 mb-3">
+                          <ArrowRight className="h-4 w-4" />
+                          <span>Walk from <strong>{walkConnection.walkFrom}</strong> to <strong>{walkConnection.walkTo}</strong></span>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <p className="text-xs text-gray-600 font-medium">Then continue with:</p>
+                          {onwardRoutes.map((onwardRoute, idx) => (
+                            <div 
+                              key={idx}
+                              className="flex items-center gap-3 p-2 bg-white rounded-lg border border-blue-100 hover:shadow-sm transition-shadow"
+                            >
+                              <div 
+                                className="p-1.5 rounded-md"
+                                style={{ backgroundColor: onwardRoute.color ? `${onwardRoute.color}20` : '#0EA5E920' }}
+                              >
+                                <Bus className="h-3.5 w-3.5" style={{ color: onwardRoute.color || '#0EA5E9' }} />
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-sm font-medium" style={{ color: onwardRoute.color || '#0EA5E9' }}>
+                                  {onwardRoute.name}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  {walkConnection.walkTo} → {to}
+                                </p>
+                              </div>
+                              <button
+                                onClick={() => {
+                                  window.location.href = `/route-search?from=${encodeURIComponent(walkConnection.walkTo!)}&to=${encodeURIComponent(to)}`;
+                                }}
+                                className="text-xs bg-blue-500 text-white px-2 py-1 rounded-md hover:bg-blue-600 transition-colors"
+                              >
+                                View Route
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* ... keep existing code (route stops display) the same */}
                 <div className="pl-10">
                   <div className="flex items-start mb-4">
                     <div className="relative mr-4">
