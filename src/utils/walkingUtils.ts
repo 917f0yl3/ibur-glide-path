@@ -14,6 +14,11 @@ export const majorTransferHubs = [
   'PIMS Hospital'
 ];
 
+// Specific buses that stop at PIMS Hospital
+export const pimsHospitalBuses = [
+  'FR-03A', 'FR-04', 'FR-06', 'FR-07', 'FR-08A', 'FR-08C', 'Blue Lines'
+];
+
 // Calculate walking time in minutes based on distance in meters
 // Average walking speed is about 5 km/h or ~83 meters per minute
 export const calculateWalkingTime = (distanceMeters: number): number => {
@@ -67,14 +72,124 @@ export const isMajorTransferHub = (stop: string): boolean => {
   return majorTransferHubs.includes(stop);
 };
 
-// Is bus route from specific category (FR, BRT, Shuttle)
+// Helper: Check if a stop is one of the PIMS stops
+export const isPimsStop = (stop: string): boolean => {
+  return stop === 'PIMS Hospital' || stop === 'PIMS Metro Station';
+};
+
+// Helper: Get the other PIMS stop from the current one
+const getPimsWalkDestination = (stop: string): string | null => {
+  if (stop === 'PIMS Hospital') return 'PIMS Metro Station';
+  if (stop === 'PIMS Metro Station') return 'PIMS Hospital';
+  return null;
+};
+
+// Check if a bus route is one of the specific PIMS Hospital buses
+export const isPimsHospitalBus = (busRoute: any): boolean => {
+  if (!busRoute || !busRoute.name) return false;
+  
+  const routeName = busRoute.name.toUpperCase();
+  return pimsHospitalBuses.some(busName => 
+    routeName.includes(busName.toUpperCase()) || busName.toUpperCase().includes(routeName)
+  );
+};
+
+// Is bus route from specific category (FR, BRT, Shuttle) OR PIMS Hospital buses
 export const isCategoryBusRoute = (busRoute: any): boolean => {
   if (!busRoute || !busRoute.name) return false;
   
   const routeName = busRoute.name.toUpperCase();
   return routeName.includes('FR') || // Feeder Routes
          routeName.includes('BRT') || // BRT Routes
-         routeName.includes('SHUTTLE'); // Shuttle Services
+         routeName.includes('SHUTTLE') || // Shuttle Services
+         isPimsHospitalBus(busRoute); // PIMS Hospital specific buses
+};
+
+// Helper: Get all routes that pass through a specific stop
+const getRoutesThroughStop = (stop: string, routes: any[]): any[] => {
+  return routes.filter(route => route.stops.includes(stop));
+};
+
+// Enhanced function to find routes after walking between PIMS stops
+export const findRoutesAfterWalking = (
+  fromStop: string, 
+  destinationStop: string,
+  availableRoutes: any[]
+): any[] | null => {
+  // Only consider PIMS walking transfers
+  if (!isPimsStop(fromStop)) {
+    return null;
+  }
+  
+  // Get the walking transfer destination
+  const walkDestination = getPimsWalkDestination(fromStop);
+  if (!walkDestination) {
+    return null;
+  }
+  
+  const walkingTransfer = getWalkingTransfer(fromStop, walkDestination);
+  
+  if (!walkingTransfer.required) {
+    return null;
+  }
+  
+  console.log(`Looking for routes from ${walkDestination} to ${destinationStop} after walking from ${fromStop}`);
+  
+  // Find buses from the walk destination to the final destination
+  // Prioritize category routes (FR, BRT, Shuttle) and PIMS Hospital buses
+  const routesFromTransferStop = availableRoutes.filter(route => {
+    // Check if route passes through the walk destination
+    if (!route.stops.includes(walkDestination)) return false;
+    
+    // Check if route passes through the final destination
+    if (!route.stops.includes(destinationStop)) return false;
+    
+    // Special handling for checking category routes (FR, BRT, Shuttle) and PIMS buses
+    const isCategoryRoute = isCategoryBusRoute(route);
+    const isPimsHospitalRoute = isPimsHospitalBus(route);
+    
+    // Either must be a category route/PIMS bus OR must reach destination after transfer stop
+    const validRouteOrder = route.stops.indexOf(destinationStop) > route.stops.indexOf(walkDestination);
+    
+    return isCategoryRoute || isPimsHospitalRoute || validRouteOrder;
+  });
+  
+  console.log(`Found ${routesFromTransferStop.length} routes from ${walkDestination} to ${destinationStop}`);
+  
+  if (routesFromTransferStop.length === 0) {
+    return null;
+  }
+  
+  // Sort routes: prioritize PIMS Hospital buses and category routes
+  const sortedRoutes = routesFromTransferStop.sort((a, b) => {
+    const aIsPimsHospital = isPimsHospitalBus(a);
+    const bIsPimsHospital = isPimsHospitalBus(b);
+    
+    if (aIsPimsHospital && !bIsPimsHospital) return -1;
+    if (!aIsPimsHospital && bIsPimsHospital) return 1;
+    
+    const aIsCategory = isCategoryBusRoute(a);
+    const bIsCategory = isCategoryBusRoute(b);
+    
+    if (aIsCategory && !bIsCategory) return -1;
+    if (!aIsCategory && bIsCategory) return 1;
+    
+    return 0;
+  });
+  
+  return sortedRoutes.map(route => ({
+    walkingSegment: {
+      from: fromStop,
+      to: walkDestination,
+      distance: walkingTransfer.distance,
+      time: walkingTransfer.time
+    },
+    busSegment: {
+      route: route,
+      from: walkDestination,
+      to: destinationStop
+    }
+  }));
 };
 
 // IMPROVED: Find all possible connecting routes after walking between PIMS stops
@@ -101,8 +216,12 @@ export const findConnectingRoutesAfterWalking = (
     return [];
   }
   
+  console.log(`Looking for connecting routes from ${fromStop} via ${walkDestination} to ${toStop}`);
+  
   // Get all routes that pass through the walk destination
   const routesThroughWalkDestination = getRoutesThroughStop(walkDestination, availableRoutes);
+  
+  console.log(`Found ${routesThroughWalkDestination.length} routes through ${walkDestination}`);
   
   // We'll collect all possible connections
   const possibleConnections: any[] = [];
@@ -139,16 +258,19 @@ export const findConnectingRoutesAfterWalking = (
       
       // Find all routes that pass through this intersection stop
       const routesThroughIntersection = availableRoutes.filter(r => 
-        r.stops.includes(intersectionStop) && r.stops.includes(toStop)
+        r.stops.includes(intersectionStop) && r.stops.includes(toStop) && r.id !== route.id
       );
       
       // Check if any of these routes can take us to our destination
       routesThroughIntersection.forEach(secondRoute => {
-        // Only consider if destination comes after intersection
+        // Only consider if destination comes after intersection or if it's a category/PIMS bus
         const intersectionIndex = secondRoute.stops.indexOf(intersectionStop);
         const destIndex = secondRoute.stops.indexOf(toStop);
         
-        if (intersectionIndex < destIndex || isCategoryBusRoute(secondRoute)) {
+        const validOrder = intersectionIndex < destIndex;
+        const isSpecialRoute = isCategoryBusRoute(secondRoute) || isPimsHospitalBus(secondRoute);
+        
+        if (validOrder || isSpecialRoute) {
           possibleConnections.push({
             walkingSegment: {
               from: fromStop,
@@ -172,7 +294,9 @@ export const findConnectingRoutesAfterWalking = (
     }
   });
   
-  // Sort: Prioritize direct connections first, then FR/BRT/Shuttle routes
+  console.log(`Found ${possibleConnections.length} possible connections`);
+  
+  // Sort: Prioritize direct connections first, then PIMS Hospital buses, then category routes
   return possibleConnections.sort((a, b) => {
     // Direct connections (just walk + one bus)
     const aIsDirect = !a.secondBusSegment;
@@ -180,6 +304,18 @@ export const findConnectingRoutesAfterWalking = (
     
     if (aIsDirect && !bIsDirect) return -1;
     if (!aIsDirect && bIsDirect) return 1;
+    
+    // Check for PIMS Hospital buses
+    const aHasPimsHospitalBus = aIsDirect 
+      ? isPimsHospitalBus(a.busSegment.route) 
+      : (isPimsHospitalBus(a.firstBusSegment.route) || isPimsHospitalBus(a.secondBusSegment.route));
+      
+    const bHasPimsHospitalBus = bIsDirect 
+      ? isPimsHospitalBus(b.busSegment.route) 
+      : (isPimsHospitalBus(b.firstBusSegment.route) || isPimsHospitalBus(b.secondBusSegment.route));
+    
+    if (aHasPimsHospitalBus && !bHasPimsHospitalBus) return -1;
+    if (!aHasPimsHospitalBus && bHasPimsHospitalBus) return 1;
     
     // If both are direct or both are connections, prioritize category routes
     const aHasCategoryRoute = aIsDirect 
@@ -195,84 +331,6 @@ export const findConnectingRoutesAfterWalking = (
     
     return 0;
   });
-};
-
-// Helper: Check if a stop is one of the PIMS stops
-// Export this function to fix the error in RouteSearchPage.tsx
-export const isPimsStop = (stop: string): boolean => {
-  return stop === 'PIMS Hospital' || stop === 'PIMS Metro Station';
-};
-
-// Helper: Get the other PIMS stop from the current one
-const getPimsWalkDestination = (stop: string): string | null => {
-  if (stop === 'PIMS Hospital') return 'PIMS Metro Station';
-  if (stop === 'PIMS Metro Station') return 'PIMS Hospital';
-  return null;
-};
-
-// Helper: Get all routes that pass through a specific stop
-const getRoutesThroughStop = (stop: string, routes: any[]): any[] => {
-  return routes.filter(route => route.stops.includes(stop));
-};
-
-// Find routes after walking between PIMS Hospital and PIMS Metro Station
-export const findRoutesAfterWalking = (
-  fromStop: string, 
-  destinationStop: string,
-  availableRoutes: any[]
-): any[] | null => {
-  // Only consider PIMS walking transfers
-  if (!isPimsStop(fromStop)) {
-    return null;
-  }
-  
-  // Get the walking transfer destination
-  const walkDestination = getPimsWalkDestination(fromStop);
-  if (!walkDestination) {
-    return null;
-  }
-  
-  const walkingTransfer = getWalkingTransfer(fromStop, walkDestination);
-  
-  if (!walkingTransfer.required) {
-    return null;
-  }
-  
-  // Find buses from the walk destination to the final destination
-  // Specifically look for FR Buses, BRT Routes, and Shuttle Services
-  const routesFromTransferStop = availableRoutes.filter(route => {
-    // Check if route passes through the walk destination
-    if (!route.stops.includes(walkDestination)) return false;
-    
-    // Check if route passes through the final destination
-    if (!route.stops.includes(destinationStop)) return false;
-    
-    // Special handling for checking category routes (FR, BRT, Shuttle)
-    const isCategoryRoute = isCategoryBusRoute(route);
-    
-    // Either must be a category route OR must reach destination after transfer stop
-    const validRouteOrder = route.stops.indexOf(destinationStop) > route.stops.indexOf(walkDestination);
-    
-    return isCategoryRoute || validRouteOrder;
-  });
-  
-  if (routesFromTransferStop.length === 0) {
-    return null;
-  }
-  
-  return routesFromTransferStop.map(route => ({
-    walkingSegment: {
-      from: fromStop,
-      to: walkDestination,
-      distance: walkingTransfer.distance,
-      time: walkingTransfer.time
-    },
-    busSegment: {
-      route: route,
-      from: walkDestination,
-      to: destinationStop
-    }
-  }));
 };
 
 // Create a complete route result with walking segments
@@ -330,6 +388,8 @@ export const findPimsWalkingTransferRoutes = (
     return routes;
   }
   
+  console.log(`Checking PIMS walking transfer routes from ${fromStop} to ${toStop}`);
+  
   // Get the walking destination (the other PIMS stop)
   const walkDestination = getPimsWalkDestination(fromStop);
   
@@ -343,10 +403,13 @@ export const findPimsWalkingTransferRoutes = (
     return routes;
   }
   
+  console.log(`Walking transfer available: ${walkingTransfer.time} min to ${walkDestination}`);
+  
   // First try simple direct routes after walking
   const directRoutesAfterWalking = findRoutesAfterWalking(fromStop, toStop, availableRoutes);
   
   if (directRoutesAfterWalking && directRoutesAfterWalking.length > 0) {
+    console.log(`Found ${directRoutesAfterWalking.length} direct routes after walking`);
     return directRoutesAfterWalking;
   }
   
@@ -435,6 +498,7 @@ export const findPimsWalkingTransferRoutes = (
     }
   });
   
+  console.log(`Returning ${routes.length} PIMS walking transfer routes`);
   return routes;
 };
 
@@ -463,21 +527,22 @@ export const suggestWalkableRouteOption = (
   }
   
   // Find buses from the walk destination to the final destination
-  // Specifically prioritize FR Buses, BRT Routes, and Shuttle Services
+  // Specifically prioritize PIMS Hospital buses, FR Buses, BRT Routes, and Shuttle Services
   const routesFromTransferStop = availableRoutes.filter(route => {
     // Must include both transfer point and destination
     if (!route.stops.includes(walkDestination) || !route.stops.includes(toStop)) {
       return false;
     }
     
-    // Special handling for FR, BRT, or Shuttle routes (prioritize these)
+    // Special handling for PIMS Hospital buses and category routes (prioritize these)
+    const isPimsHospitalRoute = isPimsHospitalBus(route);
     const isCategoryRoute = isCategoryBusRoute(route);
     
     // For regular routes, destination should be after transfer point
     const validRouteOrder = route.stops.indexOf(toStop) > route.stops.indexOf(walkDestination);
     
-    // Either must be a category route OR must have valid route order
-    return isCategoryRoute || validRouteOrder;
+    // Either must be a PIMS Hospital bus, category route OR must have valid route order
+    return isPimsHospitalRoute || isCategoryRoute || validRouteOrder;
   });
   
   if (routesFromTransferStop.length === 0) {
@@ -514,11 +579,18 @@ export const suggestWalkableRouteOption = (
     return null;
   }
   
-  // Prioritize category routes (FR, BRT, Shuttle) in the returned list
+  // Prioritize PIMS Hospital buses and category routes in the returned list
   const sortedRoutes = [...routesFromTransferStop].sort((a, b) => {
+    const aIsPimsHospital = isPimsHospitalBus(a) ? 1 : 0;
+    const bIsPimsHospital = isPimsHospitalBus(b) ? 1 : 0;
+    
+    if (aIsPimsHospital !== bIsPimsHospital) {
+      return bIsPimsHospital - aIsPimsHospital; // PIMS Hospital buses first
+    }
+    
     const aIsCategoryRoute = isCategoryBusRoute(a) ? 1 : 0;
     const bIsCategoryRoute = isCategoryBusRoute(b) ? 1 : 0;
-    return bIsCategoryRoute - aIsCategoryRoute; // Sort category routes first
+    return bIsCategoryRoute - aIsCategoryRoute; // Sort category routes next
   });
   
   return {
@@ -530,4 +602,3 @@ export const suggestWalkableRouteOption = (
     routes: sortedRoutes
   };
 };
-
