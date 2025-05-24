@@ -7,8 +7,7 @@ import { toast } from "../components/ui/use-toast";
 import { Input } from "./ui/input";
 import { 
   findPimsWalkingTransferRoutes, 
-  isCategoryBusRoute,
-  findConnectingRoutesAfterWalking
+  isCategoryBusRoute
 } from '../utils/walkingUtils';
 
 interface RouteSearchProps {
@@ -174,28 +173,8 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       if (useAdvancedRouting && (!allRoutes || allRoutes.length === 0)) {
         console.log("No standard routes found, trying advanced routing with walking transfers...");
         
-        // First check for direct routes after walking (walk + one bus)
+        // Check for walking transfer routes (walk + bus combinations)
         let walkingTransferRoutes = findPimsWalkingTransferRoutes(from, to, busRoutes);
-        
-        if (!walkingTransferRoutes || walkingTransferRoutes.length === 0) {
-          console.log("No direct walking transfer routes found, checking for connections...");
-          
-          // If no direct walking routes found, try to find connecting routes 
-          // (walk + bus + bus connections)
-          const connectingRoutesRaw = findConnectingRoutesAfterWalking(from, to, busRoutes);
-          
-          if (connectingRoutesRaw.length > 0) {
-            console.log("Found connecting routes via walking transfer:", connectingRoutesRaw);
-            // Extract the ready-to-use route objects
-            const readyConnectingRoutes = connectingRoutesRaw.filter(r => 
-              r.routes && Array.isArray(r.routes) && r.routes.length > 0
-            );
-            
-            if (readyConnectingRoutes.length > 0) {
-              walkingTransferRoutes = readyConnectingRoutes;
-            }
-          }
-        }
         
         if (walkingTransferRoutes && walkingTransferRoutes.length > 0) {
           console.log("Found walking transfer routes:", walkingTransferRoutes);
