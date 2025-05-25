@@ -172,20 +172,16 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       
       // If no standard routes found and advanced routing is enabled, try walking transfers
       if (useAdvancedRouting && (!allRoutes || allRoutes.length === 0)) {
-        console.log("🚶‍♂️ No standard routes found, prioritizing WALKING transfers with ALL buses...");
+        console.log("🚶‍♂️ No standard routes found, searching via PIMS walking transfers...");
         
-        // Use the enhanced PIMS walking transfer search - this now searches ALL routes
-        let walkingTransferRoutes = findRoutesViaPimsWalkingTransfer(from, to, busRoutes);
-        
-        // If still no routes, try the original method as fallback
-        if (!walkingTransferRoutes || walkingTransferRoutes.length === 0) {
-          console.log("Fallback: Trying original walking transfer method...");
-          walkingTransferRoutes = findPimsWalkingTransferRoutes(from, to, busRoutes);
-        }
+        // Use the enhanced PIMS walking transfer search
+        const walkingTransferRoutes = findRoutesViaPimsWalkingTransfer(from, to, busRoutes);
         
         if (walkingTransferRoutes && walkingTransferRoutes.length > 0) {
           console.log("✅ Found walking transfer routes:", walkingTransferRoutes.length);
           allRoutes = walkingTransferRoutes;
+        } else {
+          console.log("❌ No walking transfer routes found either");
         }
       }
       

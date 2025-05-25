@@ -423,7 +423,7 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
                   </div>
                 )}
 
-                {/* ... keep existing code (route stops display) the same */}
+                
                 <div className="pl-10">
                   <div className="flex items-start mb-4">
                     <div className="relative mr-4">
@@ -510,7 +510,7 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
                       <p className="font-medium text-red-600">{route.to}</p>
                       <p className="text-sm text-gray-500">
                         {routeIndex < currentRoute.routes.length - 1 
-                          ? walkingTransfer.required 
+                          ? route.walkingTransferRequired
                             ? 'Get off here - walking transfer required' 
                             : 'Get off and transfer to next bus' 
                           : 'Arrive at destination'
@@ -521,20 +521,24 @@ const RouteDisplay: React.FC<RouteDisplayProps> = ({ results, from, to }) => {
                 </div>
               </div>
               
-              {/* Walking transfer instructions */}
-              {hasNextRoute && walkingTransfer.required && (
+              {/* Enhanced walking transfer instructions */}
+              {hasNextRoute && (route.walkingTransferRequired || walkingTransfer.required) && (
                 <div className="flex pl-14 py-3 animate-fade-in">
-                  <div className="flex-grow flex items-center rounded-lg bg-blue-50 p-3 border border-blue-100">
+                  <div className="flex-grow flex items-center rounded-lg bg-blue-50 p-4 border border-blue-100 shadow-sm">
                     <div className="p-2 bg-blue-100 rounded-full mr-3">
-                      <PersonStanding className="h-4 w-4 text-blue-600" />
+                      <PersonStanding className="h-5 w-5 text-blue-600" />
                     </div>
-                    <div>
+                    <div className="flex-1">
                       <p className="text-sm font-medium text-blue-800">
-                        Walk {walkingTransfer.time} {walkingTransfer.time === 1 ? 'minute' : 'minutes'} ({walkingTransfer.distance}m) 
+                        Walking Transfer Required
                       </p>
                       <p className="text-xs text-blue-600">
-                        From {route.to} to {nextRoute?.from}
+                        Walk {route.walkingTime || walkingTransfer.time} {(route.walkingTime || walkingTransfer.time) === 1 ? 'minute' : 'minutes'} 
+                        ({route.walkingDistance || walkingTransfer.distance}m) from {route.walkingTransferFrom || route.to} to {route.walkingTransferTo || nextRoute?.from}
                       </p>
+                    </div>
+                    <div className="text-xs bg-blue-200 text-blue-700 px-2 py-1 rounded-full font-medium">
+                      {route.walkingTime || walkingTransfer.time} min walk
                     </div>
                   </div>
                 </div>
