@@ -7,7 +7,8 @@ import { toast } from "../components/ui/use-toast";
 import { Input } from "./ui/input";
 import { 
   findPimsWalkingTransferRoutes, 
-  isCategoryBusRoute
+  isCategoryBusRoute,
+  findRoutesViaPimsWalkingTransfer
 } from '../utils/walkingUtils';
 
 interface RouteSearchProps {
@@ -171,20 +172,19 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       
       // If no standard routes found and advanced routing is enabled, try walking transfers
       if (useAdvancedRouting && (!allRoutes || allRoutes.length === 0)) {
-        console.log("No standard routes found, trying advanced routing with walking transfers...");
+        console.log("🚶‍♂️ No standard routes found, prioritizing WALKING transfers with ALL buses...");
         
-        // Try the original walking transfer routes first
-        let walkingTransferRoutes = findPimsWalkingTransferRoutes(from, to, busRoutes);
+        // Use the enhanced PIMS walking transfer search - this now searches ALL routes
+        let walkingTransferRoutes = findRoutesViaPimsWalkingTransfer(from, to, busRoutes);
         
-        // If still no routes, try the enhanced PIMS walking transfer search
+        // If still no routes, try the original method as fallback
         if (!walkingTransferRoutes || walkingTransferRoutes.length === 0) {
-          console.log("No direct walking transfer routes found, trying via PIMS transfer hubs...");
-          const { findRoutesViaPimsWalkingTransfer } = require('../utils/walkingUtils');
-          walkingTransferRoutes = findRoutesViaPimsWalkingTransfer(from, to, busRoutes);
+          console.log("Fallback: Trying original walking transfer method...");
+          walkingTransferRoutes = findPimsWalkingTransferRoutes(from, to, busRoutes);
         }
         
         if (walkingTransferRoutes && walkingTransferRoutes.length > 0) {
-          console.log("Found walking transfer routes:", walkingTransferRoutes);
+          console.log("✅ Found walking transfer routes:", walkingTransferRoutes.length);
           allRoutes = walkingTransferRoutes;
         }
       }
