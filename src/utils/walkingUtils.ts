@@ -1,3 +1,4 @@
+
 import { BusRoute } from '../context/BusContext';
 
 // Walking transfer data
@@ -32,6 +33,15 @@ interface WalkableRouteOption {
   routes: any[];
 }
 
+// Walking connection interface
+interface WalkingConnection {
+  canWalk: boolean;
+  walkFrom: string | null;
+  walkTo: string | null;
+  walkingTime: number;
+  walkingDistance: number;
+}
+
 // Check if a stop is a PIMS stop
 export const isPimsStop = (stop: string) => {
   const lowerStop = stop.toLowerCase();
@@ -56,60 +66,6 @@ export const getWalkingTransfer = (from: string, to: string): WalkingTransfer =>
     return { from, to, distance, time, required: true };
   }
   return { from, to, distance: 0, time: 0, required: false };
-};
-
-// Find PIMS walking transfer routes
-export const findPimsWalkingTransferRoutes = (from: string, to: string, busRoutes: any[]) => {
-  const walkingTransfer = getWalkingTransfer(from, to);
-  if (!walkingTransfer.required) {
-    return [];
-  }
-
-  const pimsHospital = 'PIMS Hospital';
-  const pimsMetroStation = 'PIMS Metro Station';
-
-  // Determine the walking direction based on the 'from' stop
-  const walkFrom = from.toLowerCase().includes('pims hospital') ? pimsHospital : pimsMetroStation;
-  const walkTo = from.toLowerCase().includes('pims hospital') ? pimsMetroStation : pimsHospital;
-
-  // Find routes from the starting point to the walking transfer point
-  const routesToTransferPoint = busRoutes.filter(route =>
-    route.stops.includes(from) && route.stops.includes(walkFrom)
-  );
-
-  // Find routes from the walking transfer destination to the final destination
-  const routesFromTransferPoint = busRoutes.filter(route =>
-    route.stops.includes(walkTo) && route.stops.includes(to)
-  );
-
-  const combinedRoutes = [];
-
-  for (const routeToTransfer of routesToTransferPoint) {
-    for (const routeFromTransfer of routesFromTransferPoint) {
-      // Create a combined route object
-      combinedRoutes.push({
-        direct: false,
-        routes: [
-          routeToTransfer,
-          {
-            from: walkTo,
-            to: to,
-            stops: routeFromTransfer.stops,
-            busName: routeFromTransfer.name,
-            busId: routeFromTransfer.id,
-            color: routeFromTransfer.color
-          }
-        ],
-        walkingTransfer: true,
-        walkingTransferFrom: walkFrom,
-        walkingTransferTo: walkTo,
-        walkingTime: walkingTransfer.time,
-        walkingDistance: walkingTransfer.distance
-      });
-    }
-  }
-
-  return combinedRoutes;
 };
 
 // Enhanced function to find routes via PIMS walking transfer with comprehensive search
@@ -291,6 +247,60 @@ export const findRoutesViaPimsWalkingTransfer = (from: string, to: string, busRo
   return foundRoutes;
 };
 
+// Find PIMS walking transfer routes
+export const findPimsWalkingTransferRoutes = (from: string, to: string, busRoutes: any[]) => {
+  const walkingTransfer = getWalkingTransfer(from, to);
+  if (!walkingTransfer.required) {
+    return [];
+  }
+
+  const pimsHospital = 'PIMS Hospital';
+  const pimsMetroStation = 'PIMS Metro Station';
+
+  // Determine the walking direction based on the 'from' stop
+  const walkFrom = from.toLowerCase().includes('pims hospital') ? pimsHospital : pimsMetroStation;
+  const walkTo = from.toLowerCase().includes('pims hospital') ? pimsMetroStation : pimsHospital;
+
+  // Find routes from the starting point to the walking transfer point
+  const routesToTransferPoint = busRoutes.filter(route =>
+    route.stops.includes(from) && route.stops.includes(walkFrom)
+  );
+
+  // Find routes from the walking transfer destination to the final destination
+  const routesFromTransferPoint = busRoutes.filter(route =>
+    route.stops.includes(walkTo) && route.stops.includes(to)
+  );
+
+  const combinedRoutes = [];
+
+  for (const routeToTransfer of routesToTransferPoint) {
+    for (const routeFromTransfer of routesFromTransferPoint) {
+      // Create a combined route object
+      combinedRoutes.push({
+        direct: false,
+        routes: [
+          routeToTransfer,
+          {
+            from: walkTo,
+            to: to,
+            stops: routeFromTransfer.stops,
+            busName: routeFromTransfer.name,
+            busId: routeFromTransfer.id,
+            color: routeFromTransfer.color
+          }
+        ],
+        walkingTransfer: true,
+        walkingTransferFrom: walkFrom,
+        walkingTransferTo: walkTo,
+        walkingTime: walkingTransfer.time,
+        walkingDistance: walkingTransfer.distance
+      });
+    }
+  }
+
+  return combinedRoutes;
+};
+
 // Find all nearby transfer hubs within a reasonable walking distance
 export const findAllNearbyTransfers = (from: string): NearbyTransferHub[] => {
   const transferHubs = [
@@ -357,8 +367,8 @@ export const majorTransferHubs = [
   'Shaheen Chowk'
 ];
 
-// Get walking connection for a route
-export const getWalkingConnectionForRoute = (route: any, destination: string) => {
+// Get walking connection for a route - Updated with correct return type
+export const getWalkingConnectionForRoute = (route: any, destination: string): WalkingConnection => {
   const walkTo = suggestWalkableDestination(route.to, destination);
   
   if (walkTo) {
@@ -366,6 +376,7 @@ export const getWalkingConnectionForRoute = (route: any, destination: string) =>
     
     return {
       canWalk: true,
+      walkFrom: route.to,
       walkTo: walkTo,
       walkingTime: walkingTransferData.time,
       walkingDistance: walkingTransferData.distance
@@ -374,6 +385,7 @@ export const getWalkingConnectionForRoute = (route: any, destination: string) =>
   
   return {
     canWalk: false,
+    walkFrom: null,
     walkTo: null,
     walkingTime: 0,
     walkingDistance: 0
