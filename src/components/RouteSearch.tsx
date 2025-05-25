@@ -8,7 +8,8 @@ import { Input } from "./ui/input";
 import { 
   findPimsWalkingTransferRoutes, 
   isCategoryBusRoute,
-  findRoutesViaPimsWalkingTransfer
+  findRoutesViaPimsWalkingTransfer,
+  findMultiTransferRoutes
 } from '../utils/walkingUtils';
 
 interface RouteSearchProps {
@@ -170,24 +171,25 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       // First try to find regular routes
       let allRoutes = findAllRoutes(from, to);
       
-      // If no standard routes found and advanced routing is enabled, try walking transfers
+      // If no standard routes found and advanced routing is enabled, try alternative routes
       if (useAdvancedRouting && (!allRoutes || allRoutes.length === 0)) {
-        console.log("🚶‍♂️ No standard routes found, searching via PIMS walking transfers...");
+        console.log("🚶‍♂️ No standard routes found, searching alternative routes...");
         
-        // Use the enhanced PIMS walking transfer search
+        // 1. Try PIMS walking transfer routes first
         const walkingTransferRoutes = findRoutesViaPimsWalkingTransfer(from, to, busRoutes);
         
-        if (walkingTransferRoutes && walkingTransferRoutes.length > 0) {
-          console.log("✅ Found walking transfer routes:", walkingTransferRoutes.length);
-          allRoutes = walkingTransferRoutes;
-        } else {
-          console.log("❌ No walking transfer routes found either");
-        }
+        // 2. Try multi-transfer routes (up to 4 transfers)
+        const multiTransferRoutes = findMultiTransferRoutes(from, to, busRoutes, 4);
+        
+        // Combine all alternative routes
+        allRoutes = [...walkingTransferRoutes, ...multiTransferRoutes];
+        
+        console.log(`✅ Found ${walkingTransferRoutes.length} walking transfer routes and ${multiTransferRoutes.length} multi-transfer routes`);
       }
       
-      // Show up to 5 routes
-      const filteredRoutes = allRoutes && allRoutes.length > 5 
-        ? allRoutes.slice(0, 5) // Show top 5 routes
+      // Show up to 10 routes to include more transfer options
+      const filteredRoutes = allRoutes && allRoutes.length > 10 
+        ? allRoutes.slice(0, 10) // Show top 10 routes
         : allRoutes || [];
       
       if (filteredRoutes.length > 0) {

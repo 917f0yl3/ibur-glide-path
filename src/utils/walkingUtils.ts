@@ -99,53 +99,56 @@ export const findRoutesViaPimsWalkingTransfer = (from: string, to: string, busRo
         
         console.log(`Found ${onwardRoutes.length} onward routes from PIMS Metro Station to ${to}`);
         
-        // Create route combinations for each onward route found
-        onwardRoutes.forEach(secondRoute => {
-          const fromIndex = firstRoute.stops.indexOf(from);
-          const toHospitalIndex = firstRoute.stops.indexOf('PIMS Hospital');
-          const fromMetroIndex = secondRoute.stops.indexOf('PIMS Metro Station');
-          const toDestinationIndex = secondRoute.stops.indexOf(to);
-          
-          if (fromIndex !== -1 && toHospitalIndex !== -1 && fromMetroIndex !== -1 && toDestinationIndex !== -1) {
-            const firstSegmentStops = firstRoute.stops.slice(fromIndex, toHospitalIndex + 1);
-            const secondSegmentStops = secondRoute.stops.slice(fromMetroIndex, toDestinationIndex + 1);
+        // Only proceed if there are actual onward routes available
+        if (onwardRoutes.length > 0) {
+          // Create route combinations for each onward route found
+          onwardRoutes.forEach(secondRoute => {
+            const fromIndex = firstRoute.stops.indexOf(from);
+            const toHospitalIndex = firstRoute.stops.indexOf('PIMS Hospital');
+            const fromMetroIndex = secondRoute.stops.indexOf('PIMS Metro Station');
+            const toDestinationIndex = secondRoute.stops.indexOf(to);
             
-            const combinedRoute = {
-              direct: false,
-              routes: [
-                {
-                  busId: firstRoute.id,
-                  busName: firstRoute.name,
-                  from: from,
-                  to: 'PIMS Hospital',
-                  stops: firstSegmentStops,
-                  color: firstRoute.color,
-                  type: firstRoute.type
-                },
-                {
-                  busId: secondRoute.id,
-                  busName: secondRoute.name,
-                  from: 'PIMS Metro Station',
-                  to: to,
-                  stops: secondSegmentStops,
-                  color: secondRoute.color,
-                  type: secondRoute.type,
-                  walkingTransferRequired: true,
-                  walkingTransferFrom: 'PIMS Hospital',
-                  walkingTransferTo: 'PIMS Metro Station',
-                  walkingTime: walkTransfer.time,
-                  walkingDistance: walkTransfer.distance
-                }
-              ],
-              totalStops: firstSegmentStops.length + secondSegmentStops.length - 2,
-              transferCount: 1,
-              walkingTransfer: true
-            };
-            
-            foundRoutes.push(combinedRoute);
-            console.log(`✅ Added combination route: ${firstRoute.name} → [WALK] → ${secondRoute.name}`);
-          }
-        });
+            if (fromIndex !== -1 && toHospitalIndex !== -1 && fromMetroIndex !== -1 && toDestinationIndex !== -1) {
+              const firstSegmentStops = firstRoute.stops.slice(fromIndex, toHospitalIndex + 1);
+              const secondSegmentStops = secondRoute.stops.slice(fromMetroIndex, toDestinationIndex + 1);
+              
+              const combinedRoute = {
+                direct: false,
+                routes: [
+                  {
+                    busId: firstRoute.id,
+                    busName: firstRoute.name,
+                    from: from,
+                    to: 'PIMS Hospital',
+                    stops: firstSegmentStops,
+                    color: firstRoute.color,
+                    type: firstRoute.type
+                  },
+                  {
+                    busId: secondRoute.id,
+                    busName: secondRoute.name,
+                    from: 'PIMS Metro Station',
+                    to: to,
+                    stops: secondSegmentStops,
+                    color: secondRoute.color,
+                    type: secondRoute.type,
+                    walkingTransferRequired: true,
+                    walkingTransferFrom: 'PIMS Hospital',
+                    walkingTransferTo: 'PIMS Metro Station',
+                    walkingTime: walkTransfer.time,
+                    walkingDistance: walkTransfer.distance
+                  }
+                ],
+                totalStops: firstSegmentStops.length + secondSegmentStops.length - 2,
+                transferCount: 1,
+                walkingTransfer: true
+              };
+              
+              foundRoutes.push(combinedRoute);
+              console.log(`✅ Added combination route: ${firstRoute.name} → [WALK] → ${secondRoute.name}`);
+            }
+          });
+        }
       }
     });
   }
@@ -174,53 +177,56 @@ export const findRoutesViaPimsWalkingTransfer = (from: string, to: string, busRo
         
         console.log(`Found ${onwardRoutes.length} onward routes from PIMS Hospital to ${to}`);
         
-        // Create route combinations for each onward route found
-        onwardRoutes.forEach(secondRoute => {
-          const fromIndex = firstRoute.stops.indexOf(from);
-          const toMetroIndex = firstRoute.stops.indexOf('PIMS Metro Station');
-          const fromHospitalIndex = secondRoute.stops.indexOf('PIMS Hospital');
-          const toDestinationIndex = secondRoute.stops.indexOf(to);
-          
-          if (fromIndex !== -1 && toMetroIndex !== -1 && fromHospitalIndex !== -1 && toDestinationIndex !== -1) {
-            const firstSegmentStops = firstRoute.stops.slice(fromIndex, toMetroIndex + 1);
-            const secondSegmentStops = secondRoute.stops.slice(fromHospitalIndex, toDestinationIndex + 1);
+        // Only proceed if there are actual onward routes available
+        if (onwardRoutes.length > 0) {
+          // Create route combinations for each onward route found
+          onwardRoutes.forEach(secondRoute => {
+            const fromIndex = firstRoute.stops.indexOf(from);
+            const toMetroIndex = firstRoute.stops.indexOf('PIMS Metro Station');
+            const fromHospitalIndex = secondRoute.stops.indexOf('PIMS Hospital');
+            const toDestinationIndex = secondRoute.stops.indexOf(to);
             
-            const combinedRoute = {
-              direct: false,
-              routes: [
-                {
-                  busId: firstRoute.id,
-                  busName: firstRoute.name,
-                  from: from,
-                  to: 'PIMS Metro Station',
-                  stops: firstSegmentStops,
-                  color: firstRoute.color,
-                  type: firstRoute.type
-                },
-                {
-                  busId: secondRoute.id,
-                  busName: secondRoute.name,
-                  from: 'PIMS Hospital',
-                  to: to,
-                  stops: secondSegmentStops,
-                  color: secondRoute.color,
-                  type: secondRoute.type,
-                  walkingTransferRequired: true,
-                  walkingTransferFrom: 'PIMS Metro Station',
-                  walkingTransferTo: 'PIMS Hospital',
-                  walkingTime: walkTransfer.time,
-                  walkingDistance: walkTransfer.distance
-                }
-              ],
-              totalStops: firstSegmentStops.length + secondSegmentStops.length - 2,
-              transferCount: 1,
-              walkingTransfer: true
-            };
-            
-            foundRoutes.push(combinedRoute);
-            console.log(`✅ Added combination route: ${firstRoute.name} → [WALK] → ${secondRoute.name}`);
-          }
-        });
+            if (fromIndex !== -1 && toMetroIndex !== -1 && fromHospitalIndex !== -1 && toDestinationIndex !== -1) {
+              const firstSegmentStops = firstRoute.stops.slice(fromIndex, toMetroIndex + 1);
+              const secondSegmentStops = secondRoute.stops.slice(fromHospitalIndex, toDestinationIndex + 1);
+              
+              const combinedRoute = {
+                direct: false,
+                routes: [
+                  {
+                    busId: firstRoute.id,
+                    busName: firstRoute.name,
+                    from: from,
+                    to: 'PIMS Metro Station',
+                    stops: firstSegmentStops,
+                    color: firstRoute.color,
+                    type: firstRoute.type
+                  },
+                  {
+                    busId: secondRoute.id,
+                    busName: secondRoute.name,
+                    from: 'PIMS Hospital',
+                    to: to,
+                    stops: secondSegmentStops,
+                    color: secondRoute.color,
+                    type: secondRoute.type,
+                    walkingTransferRequired: true,
+                    walkingTransferFrom: 'PIMS Metro Station',
+                    walkingTransferTo: 'PIMS Hospital',
+                    walkingTime: walkTransfer.time,
+                    walkingDistance: walkTransfer.distance
+                  }
+                ],
+                totalStops: firstSegmentStops.length + secondSegmentStops.length - 2,
+                transferCount: 1,
+                walkingTransfer: true
+              };
+              
+              foundRoutes.push(combinedRoute);
+              console.log(`✅ Added combination route: ${firstRoute.name} → [WALK] → ${secondRoute.name}`);
+            }
+          });
+        }
       }
     });
   }
@@ -243,6 +249,176 @@ export const findRoutesViaPimsWalkingTransfer = (from: string, to: string, busRo
   });
   
   console.log(`🎯 Total routes found via PIMS walking transfer: ${foundRoutes.length}`);
+  
+  return foundRoutes;
+};
+
+// Find routes with multiple transfers (up to 4 transfers)
+export const findMultiTransferRoutes = (from: string, to: string, busRoutes: any[], maxTransfers: number = 4) => {
+  console.log(`🔄 Searching for multi-transfer routes from ${from} to ${to} with up to ${maxTransfers} transfers...`);
+  
+  const foundRoutes: any[] = [];
+  
+  // Find all routes from the starting point
+  const startingRoutes = busRoutes.filter(route => route.stops.includes(from));
+  
+  // For each starting route, find all possible transfer combinations
+  for (const startRoute of startingRoutes) {
+    const startIndex = startRoute.stops.indexOf(from);
+    
+    // Try each stop on this route as a potential transfer point
+    for (let i = startIndex + 1; i < startRoute.stops.length; i++) {
+      const transferStop = startRoute.stops[i];
+      
+      // Find connecting routes from this transfer stop
+      const connectingRoutes = busRoutes.filter(route => 
+        route.stops.includes(transferStop) && 
+        route.stops.includes(to) &&
+        route.id !== startRoute.id
+      );
+      
+      for (const connectRoute of connectingRoutes) {
+        const transferIndex = connectRoute.stops.indexOf(transferStop);
+        const destinationIndex = connectRoute.stops.indexOf(to);
+        
+        if (transferIndex !== -1 && destinationIndex !== -1) {
+          const firstSegmentStops = startRoute.stops.slice(startIndex, i + 1);
+          const secondSegmentStops = connectRoute.stops.slice(transferIndex, destinationIndex + 1);
+          
+          const combinedRoute = {
+            direct: false,
+            routes: [
+              {
+                busId: startRoute.id,
+                busName: startRoute.name,
+                from: from,
+                to: transferStop,
+                stops: firstSegmentStops,
+                color: startRoute.color,
+                type: startRoute.type
+              },
+              {
+                busId: connectRoute.id,
+                busName: connectRoute.name,
+                from: transferStop,
+                to: to,
+                stops: secondSegmentStops,
+                color: connectRoute.color,
+                type: connectRoute.type
+              }
+            ],
+            totalStops: firstSegmentStops.length + secondSegmentStops.length - 2,
+            transferCount: 1,
+            walkingTransfer: false
+          };
+          
+          foundRoutes.push(combinedRoute);
+        }
+      }
+      
+      // For 3+ transfer routes, recursively find more connections
+      if (maxTransfers > 1) {
+        const intermediateRoutes = findIntermediateTransferRoutes(transferStop, to, busRoutes, maxTransfers - 1, [startRoute.id]);
+        
+        for (const intermediateRoute of intermediateRoutes) {
+          const firstSegmentStops = startRoute.stops.slice(startIndex, i + 1);
+          
+          const combinedRoute = {
+            direct: false,
+            routes: [
+              {
+                busId: startRoute.id,
+                busName: startRoute.name,
+                from: from,
+                to: transferStop,
+                stops: firstSegmentStops,
+                color: startRoute.color,
+                type: startRoute.type
+              },
+              ...intermediateRoute.routes
+            ],
+            totalStops: firstSegmentStops.length + intermediateRoute.totalStops - 1,
+            transferCount: intermediateRoute.transferCount + 1,
+            walkingTransfer: false
+          };
+          
+          foundRoutes.push(combinedRoute);
+        }
+      }
+    }
+  }
+  
+  // Sort by total stops and transfer count
+  foundRoutes.sort((a, b) => {
+    if (a.totalStops !== b.totalStops) {
+      return a.totalStops - b.totalStops;
+    }
+    return a.transferCount - b.transferCount;
+  });
+  
+  console.log(`🎯 Found ${foundRoutes.length} multi-transfer routes`);
+  return foundRoutes;
+};
+
+// Helper function to find intermediate transfer routes
+const findIntermediateTransferRoutes = (from: string, to: string, busRoutes: any[], maxTransfers: number, usedRouteIds: string[]): any[] => {
+  if (maxTransfers <= 0) return [];
+  
+  const foundRoutes: any[] = [];
+  const startingRoutes = busRoutes.filter(route => 
+    route.stops.includes(from) && 
+    !usedRouteIds.includes(route.id)
+  );
+  
+  for (const startRoute of startingRoutes) {
+    const startIndex = startRoute.stops.indexOf(from);
+    
+    // Direct connection to destination
+    if (startRoute.stops.includes(to)) {
+      const destinationIndex = startRoute.stops.indexOf(to);
+      const segmentStops = startRoute.stops.slice(startIndex, destinationIndex + 1);
+      
+      foundRoutes.push({
+        routes: [{
+          busId: startRoute.id,
+          busName: startRoute.name,
+          from: from,
+          to: to,
+          stops: segmentStops,
+          color: startRoute.color,
+          type: startRoute.type
+        }],
+        totalStops: segmentStops.length - 1,
+        transferCount: 0
+      });
+    }
+    
+    // Find further transfers
+    if (maxTransfers > 1) {
+      for (let i = startIndex + 1; i < startRoute.stops.length; i++) {
+        const transferStop = startRoute.stops[i];
+        const nextRoutes = findIntermediateTransferRoutes(transferStop, to, busRoutes, maxTransfers - 1, [...usedRouteIds, startRoute.id]);
+        
+        for (const nextRoute of nextRoutes) {
+          const segmentStops = startRoute.stops.slice(startIndex, i + 1);
+          
+          foundRoutes.push({
+            routes: [{
+              busId: startRoute.id,
+              busName: startRoute.name,
+              from: from,
+              to: transferStop,
+              stops: segmentStops,
+              color: startRoute.color,
+              type: startRoute.type
+            }, ...nextRoute.routes],
+            totalStops: segmentStops.length + nextRoute.totalStops - 1,
+            transferCount: nextRoute.transferCount + 1
+          });
+        }
+      }
+    }
+  }
   
   return foundRoutes;
 };
