@@ -175,10 +175,10 @@ const RouteSearch: React.FC<RouteSearchProps> = ({ initialFrom = '', initialTo =
       if (useAdvancedRouting && (!allRoutes || allRoutes.length === 0)) {
         console.log("🚶‍♂️ No standard routes found, searching alternative routes...");
         
-        // 1. Try PIMS walking transfer routes first
+        // 1. Try PIMS walking transfer routes first - but ONLY if onward routes exist
         const walkingTransferRoutes = findRoutesViaPimsWalkingTransfer(from, to, busRoutes);
         
-        // 2. Try multi-transfer routes (up to 4 transfers)
+        // 2. Try multi-transfer routes (up to 4 transfers) - search ALL bus types
         const multiTransferRoutes = findMultiTransferRoutes(from, to, busRoutes, 4);
         
         // Combine all alternative routes
